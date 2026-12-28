@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SaGa DM — Hoja de Personaje</title>
+<style>
+  :root {
+    --wood-bg: radial-gradient(circle at top, #241f1a 0%, #171411 100%);
+    --parchment-bg: radial-gradient(ellipse at center, #efe5cf 0%, #e7dcc4 75%, #d6c39c 100%);
+    --parchment-border: #9f8a67;
+    --ink: #221a12;
+    --ink-muted: #5e4f3d;
+    --ink-faint: #7d6b53;
+    --accent: #7c2d12;
+    --accent-hover: #9a3412;
+    --accent-text: #fdf6e9;
+    --btn-sec: #d8c8a6;
+    --btn-sec-border: #b29e79;
+    --card-bg: rgba(255, 250, 240, 0.55);
+    --card-dark: #231e18;
+    --card-dark-ink: #f2e8d5;
+    --hp-green: #2d6a4f;
+    --hp-amber: #b45309;
+    --hp-red: #991b1b;
+    --divider: rgba(159, 138, 103, 0.45);
+    --font-serif: Georgia, "Times New Roman", serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background: var(--wood-bg);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 8px 6px 28px;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 460px;
+    min-height: calc(100vh - 36px);
+    background: var(--parchment-bg);
+    border: 2px solid var(--parchment-border);
+    border-radius: 10px;
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.65),
+      inset 0 0 32px rgba(139, 108, 66, 0.28),
+      inset 0 0 6px rgba(94, 79, 61, 0.35);
+    padding: 12px 12px 20px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Tipografía y botones */
+  h1, h2, h3, h4 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .subtitle {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    font-style: italic;
+  }
+
+  button, input, select, textarea {
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+  }
+
+  .btn {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    line-height: 1.2;
+    user-select: none;
+  }
+
+  .btn:active {
+    transform: scale(0.96);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: #5c1f0a;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn-sec {
+    background: var(--btn-sec);
+    color: var(--ink);
+    border-color: var(--btn-sec-border);
+  }
+
+  .btn-sec:hover:not(:disabled) {
+    background: #cebc96;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-muted);
+    border-color: var(--divider);
+  }
+
+  .btn-danger {
+    background: #7f1d1d;
+    color: #fdf2f2;
+    border-color: #581212;
+  }
+
+  .btn-sm {
+    padding: 5px 8px;
+    font-size: 0.78rem;
+  }
+
+  .btn-xs {
+    padding: 3px 6px;
+    font-size: 0.72rem;
+    border-radius: 4px;
+  }
+
+  .btn-icon {
+    padding: 5px 7px;
+    min-width: 28px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    background: rgba(255, 252, 245, 0.85);
+    border: 1px solid var(--parchment-border);
+    border-radius: 5px;
+    padding: 6px 8px;
+    color: var(--ink);
+    outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(124, 45, 18, 0.16);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 90px;
+    line-height: 1.45;
+  }
+
+  /* Pantallas */
+  .screen {
+    display: none;
+  }
+  .screen.active {
+    display: block;
+    animation: fadeIn 0.18s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Pantalla 1: Hub */
+  .hub-header {
+    text-align: center;
+    padding: 8px 4px 12px;
+    border-bottom: 1.5px solid var(--parchment-border);
+    margin-bottom: 12px;
+  }
+
+  .hub-header h1 {
+    font-size: 1.45rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .hub-header p {
+    margin: 4px 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    font-style: italic;
+  }
+
+  .hub-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .hub-actions .btn-primary {
+    flex: 1 1 100%;
+    padding: 10px 12px;
+    font-size: 0.94rem;
+  }
+
+  .hub-actions .btn-sec {
+    flex: 1 1 calc(50% - 3px);
+  }
+
+  .pj-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pj-card {
+    background: var(--card-bg);
+    border: 1px solid var(--parchment-border);
+    border-left: 4px solid var(--accent);
+    border-radius: 7px;
+    padding: 10px 11px;
+    box-shadow: 0 2px 5px rgba(34, 26, 18, 0.1);
+  }
+
+  .pj-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pj-card-title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .pj-card-lvl {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: var(--ink);
+    color: var(--card-dark-ink);
+    padding: 2px 7px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  .pj-card-sub {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    font-style: italic;
+    margin: 2px 0 8px;
+  }
+
+  .pj-card-stats {
+    display: flex;
+    gap: 10px;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+  }
+
+  .pj-card-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pj-card-btns .btn-open {
+    flex: 1 1 auto;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 28px 14px;
+    border: 1px dashed var(--parchment-border);
+    border-radius: 8px;
+    color: var(--ink-muted);
+    font-style: italic;
+  }
+
+  /* Pantalla 2: Hoja Individual */
+  .sheet-header {
+    border-bottom: 1.5px solid var(--parchment-border);
+    padding-bottom: 9px;
+    margin-bottom: 10px;
+  }
+
+  .sheet-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .sheet-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sheet-name {
+    font-size: 1.32rem;
+    line-height: 1.15;
+    word-break: break-word;
+  }
+
+  .lvl-badge {
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: var(--accent);
+    color: var(--accent-text);
+    padding: 3px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+
+  .edit-banner {
+    display: none;
+    background: rgba(124, 45, 18, 0.12);
+    border: 1px solid rgba(124, 45, 18, 0.35);
+    color: #5c1f0a;
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .editing .edit-banner {
+    display: block;
+  }
+
+  /* Casillas superiores dinámicas */
+  .top-boxes-wrap {
+    margin-bottom: 10px;
+  }
+  .top-boxes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .stat-box {
+    background: var(--card-bg);
+    border: 1px solid var(--parchment-border);
+    border-radius: 6px;
+    padding: 6px 5px;
+    text-align: center;
+    position: relative;
+  }
+  .stat-box-label {
+    font-family: var(--font-sans);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    font-weight: 700;
+  }
+  .stat-box-val {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .stat-box .del-mini {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+  }
+
+  /* Bloque de PG, Dados de Golpe, Descansos y Recursos */
+  .vitals-card {
+    background: var(--card-bg);
+    border: 1px solid var(--parchment-border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+
+  .hp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .hp-display {
+    text-align: center;
+    flex: 1;
+  }
+  .hp-display-label {
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    font-weight: 700;
+  }
+  .hp-display-nums {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .hp-bar-track {
+    width: 100%;
+    height: 10px;
+    background: rgba(34, 26, 18, 0.14);
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid rgba(94, 79, 61, 0.35);
+    margin-bottom: 8px;
+  }
+  .hp-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--hp-green);
+    transition: width 0.25s ease, background 0.25s ease;
+  }
+
+  .vitals-subgrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .mini-panel {
+    background: rgba(216, 200, 166, 0.35);
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    padding: 6px 7px;
+    text-align: center;
+  }
+  .mini-panel-title {
+    font-family: var(--font-sans);
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 3px;
+  }
+  .mini-panel-ctrl {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 700;
+  }
+
+  .rest-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .rest-row .btn {
+    flex: 1;
+  }
+
+  .resources-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px dashed var(--divider);
+    padding-top: 8px;
+  }
+  .resource-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: rgba(255, 250, 240, 0.65);
+    border: 1px solid var(--divider);
+    border-radius: 5px;
+    padding: 5px 7px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+  }
+  .resource-name {
+    font-weight: 600;
+    color: var(--ink);
+    flex: 1;
+    min-width: 0;
+  }
+  .resource-meta {
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+  .resource-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  /* Pestañas */
+  .tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    border-bottom: 1.5px solid var(--parchment-border);
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-btn {
+    flex: 0 0 auto;
+    background: var(--btn-sec);
+    color: var(--ink);
+    border: 1px solid var(--btn-sec-border);
+    border-radius: 6px 6px 2px 2px;
+    padding: 6px 9px;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: #5c1f0a;
+  }
+
+  .tab-pane {
+    display: none;
+  }
+  .tab-pane.active {
+    display: block;
+    animation: fadeIn 0.14s ease;
+  }
+
+  .section-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .section-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Características */
+  .attrs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .attr-card {
+    background: var(--card-bg);
+    border: 1px solid var(--parchment-border);
+    border-radius: 7px;
+    padding: 8px;
+    text-align: center;
+    position: relative;
+  }
+  .attr-name {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+  }
+  .attr-score {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+    margin: 2px 0;
+  }
+  .attr-mod-btn {
+    width: 100%;
+    font-family: var(--font-serif);
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: rgba(216, 200, 166, 0.55);
+    border: 1px solid var(--parchment-border);
+    border-radius: 6px;
+    padding: 4px 0;
+    cursor: pointer;
+    margin: 3px 0 6px;
+  }
+  .attr-mod-btn:active {
+    transform: scale(0.96);
+    background: #d0bc92;
+  }
+  .save-btn {
+    width: 100%;
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    background: transparent;
+    border: 1px dashed var(--parchment-border);
+    border-radius: 4px;
+    padding: 4px 6px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Habilidades */
+  .skill-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--card-bg);
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+  }
+  .skill-prof-btn {
+    background: none;
+    border: none;
+    font-size: 1.08rem;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+  .skill-info {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .skill-name {
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .skill-attr {
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+  .skill-bonus-btn {
+    background: var(--btn-sec);
+    border: 1px solid var(--btn-sec-border);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--ink);
+    cursor: pointer;
+    min-width: 42px;
+    text-align: center;
+  }
+
+  /* Combate / Conjuros / Inventario */
+  .item-card {
+    background: var(--card-bg);
+    border: 1px solid var(--parchment-border);
+    border-radius: 7px;
+    padding: 8px 9px;
+    margin-bottom: 8px;
+  }
+  .item-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .item-title {
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: var(--ink);
+  }
+  .item-meta {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+  .item-desc {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    color: var(--ink);
+    margin: 4px 0 6px;
+    line-height: 1.38;
+  }
+  .item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .inv-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card-bg);
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    padding: 7px 8px;
+    margin-bottom: 6px;
+  }
+  .inv-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .inv-qty {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  .edit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .edit-grid-full {
+    grid-column: 1 / -1;
+  }
+  .field-label {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 2px;
+    text-transform: uppercase;
+  }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    color: var(--ink);
+    margin-top: 4px;
+  }
+  .checkbox-row input {
+    width: auto;
+  }
+
+  /* Tarjeta de Tirada Rápida (Modal oscuro con hoja de pergamino) */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 9, 7, 0.78);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 14px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+    animation: fadeIn 0.14s ease;
+  }
+
+  .roll-card {
+    width: 100%;
+    max-width: 390px;
+    background: var(--card-dark);
+    color: var(--card-dark-ink);
+    border: 2px solid #9f8a67;
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+    font-family: var(--font-sans);
+  }
+
+  .roll-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .roll-card-title {
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #f2e8d5;
+  }
+
+  .roll-sheet {
+    background: var(--card-dark-ink);
+    color: var(--ink);
+    border: 1px solid #b29e79;
+    border-radius: 8px;
+    padding: 14px 12px;
+    text-align: center;
+    margin-bottom: 12px;
+    box-shadow: inset 0 0 14px rgba(139, 108, 66, 0.2);
+  }
+  .roll-formula {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .roll-total {
+    font-family: var(--font-serif);
+    font-size: 2.8rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    margin: 6px 0;
+  }
+  .roll-total.crit {
+    color: #166534;
+  }
+  .roll-total.fumble {
+    color: #991b1b;
+  }
+  .roll-breakdown {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  .roll-tag {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .roll-tag.crit { background: #dcfce7; color: #166534; }
+  .roll-tag.fumble { background: #fee2e2; color: #991b1b; }
+
+  .roll-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .modal-card-light {
+    width: 100%;
+    max-width: 400px;
+    background: var(--parchment-bg);
+    color: var(--ink);
+    border: 2px solid var(--parchment-border);
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #231e18;
+    color: #f2e8d5;
+    border: 1px solid #9f8a67;
+    padding: 8px 14px;
+    border-radius: 99px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 1200;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+
+  <!-- ==================== PANTALLA 1: HUB DE PERSONAJES ==================== -->
+  <section id="screen-hub" class="screen active">
+    <div class="hub-header">
+      <h1>SaGa DM · Códice de PJs</h1>
+      <p>Archivo autónomo de hojas de personaje</p>
+    </div>
+
+    <div class="hub-actions">
+      <button class="btn btn-primary" onclick="openNewCharacterModal()">＋ Nuevo personaje</button>
+      <button class="btn btn-sec" onclick="exportAllJSON()">⤓ Exportar .JSON</button>
+      <button class="btn btn-sec" onclick="triggerImportJSON()">⤒ Importar .JSON</button>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" onchange="handleImportJSON(event)">
+    </div>
+
+    <div id="pjListContainer" class="pj-list"></div>
+  </section>
+
+  <!-- ==================== PANTALLA 2: HOJA INDIVIDUAL ==================== -->
+  <section id="screen-sheet" class="screen">
+    <div class="sheet-header">
+      <div class="sheet-topbar">
+        <button class="btn btn-sec btn-sm" onclick="goToHub()">‹ Fichas</button>
+        <button class="btn btn-sec btn-sm" id="btnUndo" onclick="undoLastChange()" disabled>↶ Deshacer</button>
+        <button class="btn btn-sec btn-sm" onclick="levelUpPJ()">▲ Nivel</button>
+        <button class="btn btn-sec btn-sm" id="btnEditToggle" onclick="toggleEditMode()">✎ Editar</button>
+        <button class="btn btn-primary btn-sm" onclick="sendSheetToDM(true)">📤 Enviar ficha al DM</button>
+      </div>
+
+      <div id="sheetIdentityView">
+        <div class="sheet-title-row">
+          <h2 class="sheet-name" id="pjNameDisp">Personaje</h2>
+          <span class="lvl-badge" id="pjLvlDisp">Nivel 1</span>
+        </div>
+        <div class="subtitle" id="pjSubDisp">Subtítulo</div>
+      </div>
+
+      <div id="sheetIdentityEdit" style="display:none; margin-top:6px;">
+        <div class="edit-grid">
+          <div class="edit-grid-full">
+            <label class="field-label">Nombre</label>
+            <input type="text" id="editName" oninput="updateIdentityField('name', this.value)">
+          </div>
+          <div>
+            <label class="field-label">Subtítulo (Raza / Clase)</label>
+            <input type="text" id="editSubtitle" oninput="updateIdentityField('subtitle', this.value)">
+          </div>
+          <div>
+            <label class="field-label">Nivel</label>
+            <input type="number" id="editLevel" min="1" oninput="updateIdentityField('level', parseInt(this.value,10)||1)">
+          </div>
+          <div>
+            <label class="field-label">Bono de Competencia</label>
+            <input type="number" id="editProfBonus" oninput="updateIdentityField('profBonus', parseInt(this.value,10)||0)">
+          </div>
+          <div>
+            <label class="field-label">Dado de Golpe (ej. d8)</label>
+            <input type="text" id="editHitDieType" oninput="updateIdentityField('hitDieType', this.value)">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="edit-banner">Modo Edición activo — Pulsa «✓ Listo» arriba para guardar y volver a vista de juego.</div>
+
+    <!-- Casillas superiores dinámicas -->
+    <div class="top-boxes-wrap">
+      <div class="top-boxes" id="topBoxesContainer"></div>
+      <div id="addTopBoxWrap" style="display:none; margin-top:6px;">
+        <button class="btn btn-sec btn-sm" style="width:100%" onclick="addTopBox()">＋ Añadir casilla superior</button>
+      </div>
+    </div>
+
+    <!-- Vitales: PG, Dados de Golpe, Descansos y Recursos -->
+    <div class="vitals-card">
+      <div class="hp-row">
+        <button class="btn btn-sec btn-icon" onclick="adjustHP(-5)">−5</button>
+        <button class="btn btn-sec btn-icon" onclick="adjustHP(-1)">−1</button>
+        <div class="hp-display">
+          <div class="hp-display-label">Puntos de Golpe</div>
+          <div class="hp-display-nums"><span id="hpCurDisp">10</span> / <span id="hpMaxDisp">10</span></div>
+        </div>
+        <button class="btn btn-sec btn-icon" onclick="adjustHP(1)">＋1</button>
+        <button class="btn btn-sec btn-icon" onclick="adjustHP(5)">＋5</button>
+      </div>
+      <div class="hp-bar-track">
+        <div class="hp-bar-fill" id="hpBarFill"></div>
+      </div>
+      <div id="hpMaxEditWrap" style="display:none; margin-bottom:8px;">
+        <div class="edit-grid">
+          <div>
+            <label class="field-label">PG Actuales</label>
+            <input type="number" id="editHpCur" oninput="setHpField('cur', parseInt(this.value,10))">
+          </div>
+          <div>
+            <label class="field-label">PG Máximos</label>
+            <input type="number" id="editHpMax" min="1" oninput="setHpField('max', parseInt(this.value,10))">
+          </div>
+        </div>
+      </div>
+
+      <div class="vitals-subgrid">
+        <div class="mini-panel">
+          <div class="mini-panel-title">Dados de Golpe (<span id="hdTypeDisp">d8</span>)</div>
+          <div class="mini-panel-ctrl">
+            <button class="btn btn-sec btn-xs" onclick="adjustHitDice(-1)">−</button>
+            <span><span id="hdCurDisp">1</span>/<span id="hdMaxDisp">1</span></span>
+            <button class="btn btn-sec btn-xs" onclick="adjustHitDice(1)">＋</button>
+          </div>
+        </div>
+        <div class="mini-panel">
+          <div class="mini-panel-title">Competencia</div>
+          <div class="mini-panel-ctrl">
+            <span id="profBonusDisp">+2</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rest-row">
+        <button class="btn btn-sec btn-sm" onclick="shortRest()">☕ Descanso Corto</button>
+        <button class="btn btn-sec btn-sm" onclick="longRest()">🌙 Descanso Largo</button>
+      </div>
+
+      <div class="resources-list" id="resourcesContainer"></div>
+      <div id="addResourceWrap" style="display:none; margin-top:7px;">
+        <button class="btn btn-sec btn-sm" style="width:100%" onclick="addResource()">＋ Añadir recurso / espacio</button>
+      </div>
+    </div>
+
+    <!-- Pestañas -->
+    <div class="tabs" id="sheetTabs">
+      <button class="tab-btn active" data-tab="attrs" onclick="switchTab('attrs')">Características</button>
+      <button class="tab-btn" data-tab="skills" onclick="switchTab('skills')">Habilidades</button>
+      <button class="tab-btn" data-tab="combat" onclick="switchTab('combat')">Combate</button>
+      <button class="tab-btn" data-tab="spells" onclick="switchTab('spells')">Conjuros y Rasgos</button>
+      <button class="tab-btn" data-tab="inv" onclick="switchTab('inv')">Inventario</button>
+      <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">Notas</button>
+    </div>
+
+    <!-- Pestaña: Características -->
+    <div id="tab-attrs" class="tab-pane active">
+      <div class="section-bar">
+        <div class="section-title">Características y Salvaciones</div>
+        <button class="btn btn-sec btn-xs" id="btnAddAttr" style="display:none" onclick="addAttribute()">＋ Añadir característica</button>
+      </div>
+      <div id="attrsContainer" class="attrs-grid"></div>
+    </div>
+
+    <!-- Pestaña: Habilidades -->
+    <div id="tab-skills" class="tab-pane">
+      <div class="section-bar">
+        <div class="section-title">Habilidades <span style="font-weight:400; font-size:0.75rem; color:var(--ink-muted)">(○ No / ● Comp / ◎ Exp)</span></div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-sec btn-xs" onclick="loadDnd5eSkills()">＋ Cargar 18 habilidades D&amp;D 5e</button>
+          <button class="btn btn-sec btn-xs" onclick="addSkill()">＋ Añadir</button>
+        </div>
+      </div>
+      <div id="skillsContainer"></div>
+    </div>
+
+    <!-- Pestaña: Combate -->
+    <div id="tab-combat" class="tab-pane">
+      <div class="section-bar">
+        <div class="section-title">Armas y Ataques</div>
+        <button class="btn btn-sec btn-xs" onclick="addWeapon()">＋ Añadir arma</button>
+      </div>
+      <div id="weaponsContainer"></div>
+    </div>
+
+    <!-- Pestaña: Conjuros y Rasgos -->
+    <div id="tab-spells" class="tab-pane">
+      <div class="section-bar">
+        <div class="section-title">Conjuros y Rasgos</div>
+        <button class="btn btn-sec btn-xs" onclick="addSpell()">＋ Añadir conjuro / rasgo</button>
+      </div>
+      <div id="spellsContainer"></div>
+    </div>
+
+    <!-- Pestaña: Inventario -->
+    <div id="tab-inv" class="tab-pane">
+      <div class="section-bar">
+        <div class="section-title">Inventario</div>
+        <button class="btn btn-sec btn-xs" onclick="addInventoryItem()">＋ Añadir objeto</button>
+      </div>
+      <div id="invContainer"></div>
+    </div>
+
+    <!-- Pestaña: Notas -->
+    <div id="tab-notes" class="tab-pane">
+      <div class="section-bar">
+        <div class="section-title">Notas libres</div>
+      </div>
+      <textarea id="notesArea" style="min-height:240px;" placeholder="Trasfondo, aliados, pistas, promesas, botín pendiente..." oninput="updateNotes(this.value)"></textarea>
+    </div>
+  </section>
+
+</div>
+
+<!-- ==================== MODAL: NUEVO PERSONAJE ==================== -->
+<div id="newCharModal" class="modal-backdrop">
+  <div class="modal-card-light">
+    <h3 style="margin-bottom:8px;">Crear nuevo personaje</h3>
+    <div class="edit-grid" style="margin-bottom:10px;">
+      <div class="edit-grid-full">
+        <label class="field-label">Nombre del personaje</label>
+        <input type="text" id="newCharName" placeholder="Ej. Valerius">
+      </div>
+      <div class="edit-grid-full">
+        <label class="field-label">Subtítulo (Raza / Clase / Concepto)</label>
+        <input type="text" id="newCharSub" placeholder="Ej. Humano Guerrero">
+      </div>
+      <div>
+        <label class="field-label">Nivel inicial</label>
+        <input type="number" id="newCharLvl" value="1" min="1">
+      </div>
+      <div>
+        <label class="field-label">PG Máximos</label>
+        <input type="number" id="newCharHp" value="12" min="1">
+      </div>
+      <div class="edit-grid-full">
+        <label class="field-label">Plantilla de características</label>
+        <select id="newCharTemplate">
+          <option value="dnd6">6 características clásicas (FUE, DES, CON, INT, SAB, CAR)</option>
+          <option value="tri3">3 características ligeras (Cuerpo, Mente, Espíritu)</option>
+          <option value="empty">En blanco (personalizar desde cero)</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex; gap:6px; justify-content:flex-end;">
+      <button class="btn btn-sec" onclick="closeModal('newCharModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="createNewCharacter()">Crear y abrir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: TARJETA DE TIRADA ==================== -->
+<div id="rollModal" class="modal-backdrop">
+  <div class="roll-card">
+    <div class="roll-card-header">
+      <div class="roll-card-title" id="rollTitle">Tirada</div>
+      <button class="btn btn-sec btn-xs" onclick="closeModal('rollModal')">✕</button>
+    </div>
+    <div class="roll-sheet">
+      <div class="roll-formula" id="rollFormula">1d20 + 0</div>
+      <div class="roll-total" id="rollTotal">10</div>
+      <div class="roll-breakdown" id="rollBreakdown">Dado: 10</div>
+      <div id="rollTagContainer"></div>
+    </div>
+    <div class="roll-actions">
+      <button class="btn btn-primary" onclick="sendLastRollToDM()">⇪ Enviar resultado al DM</button>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sec" style="flex:1" onclick="rerollLast()">↻ Repetir</button>
+        <button class="btn btn-sec" style="flex:1" onclick="closeModal('rollModal')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = "saga_ficha_sheets_v1";
+
+let state = {
+  characters: [],
+  activeId: null,
+  editMode: false,
+  activeTab: "attrs"
+};
+
+let undoStack = [];
+let memoryFallback = null;
+let lastRollPayload = null;
+let lastRollSpec = null;
+
+// ===================== UTILIDADES SEGURAS =====================
+function uid() {
+  return "id_" + Math.random().toString(36).slice(2, 9) + "_" + Date.now().toString(36);
+}
+
+function escapeHtml(str) {
+  return String(str !== undefined && str !== null ? str : "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatMod(n) {
+  const num = Number(n) || 0;
+  return num >= 0 ? `+${num}` : `${num}`;
+}
+
+function calcAutoMod(val) {
+  return Math.floor(((Number(val) || 10) - 10) / 2);
+}
+
+function secureRollDie(sides) {
+  sides = Math.max(2, Math.floor(Number(sides) || 20));
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return (arr[0] % sides) + 1;
+}
+
+function parseAndRollDice(expr) {
+  const clean = String(expr || "1d6").trim().toLowerCase().replace(/\s+/g, "");
+  const match = clean.match(/^(\d*)d(\d+)([+-]\d+)?$/);
+  if (!match) {
+    const flat = parseInt(clean, 10);
+    if (!isNaN(flat)) {
+      return { total: flat, rolls: [], bonus: flat, formula: `${flat}`, isD20: false, natural: null };
+    }
+    const r = secureRollDie(20);
+    return { total: r, rolls: [r], bonus: 0, formula: "1d20", isD20: true, natural: r };
+  }
+  const count = Math.min(20, Math.max(1, parseInt(match[1], 10) || 1));
+  const sides = Math.min(1000, Math.max(2, parseInt(match[2], 10) || 6));
+  const bonus = parseInt(match[3], 10) || 0;
+  const rolls = [];
+  let sum = 0;
+  for (let i = 0; i < count; i++) {
+    const r = secureRollDie(sides);
+    rolls.push(r);
+    sum += r;
+  }
+  const total = sum + bonus;
+  const formula = `${count}d${sides}${bonus ? (bonus > 0 ? " + " + bonus : " - " + Math.abs(bonus)) : ""}`;
+  return {
+    total,
+    rolls,
+    bonus,
+    formula,
+    isD20: count === 1 && sides === 20,
+    natural: count === 1 && sides === 20 ? rolls[0] : null
+  };
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+// ===================== ALMACENAMIENTO Y DESHACER =====================
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        state.characters = parsed;
+        memoryFallback = JSON.parse(JSON.stringify(parsed));
+        return;
+      }
+    }
+  } catch (e) {
+    console.error("Error cargando localStorage:", e);
+  }
+  if (Array.isArray(memoryFallback)) {
+    state.characters = JSON.parse(JSON.stringify(memoryFallback));
+  } else {
+    state.characters = [];
+    memoryFallback = [];
+  }
+}
+
+function saveData() {
+  memoryFallback = JSON.parse(JSON.stringify(state.characters));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.characters));
+  } catch (e) {
+    console.error("Error guardando localStorage:", e);
+    showToast("Guardado en memoria (localStorage bloqueado).");
+  }
+}
+
+function getActivePJ() {
+  return state.characters.find(c => c.id === state.activeId) || null;
+}
+
+function pushUndo() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  undoStack.push(JSON.stringify(pj));
+  if (undoStack.length > 25) undoStack.shift();
+  updateUndoButton();
+}
+
+function updateUndoButton() {
+  const btn = document.getElementById("btnUndo");
+  if (btn) btn.disabled = undoStack.length === 0;
+}
+
+function undoLastChange() {
+  if (!undoStack.length) return;
+  const idx = state.characters.findIndex(c => c.id === state.activeId);
+  if (idx === -1) return;
+  try {
+    state.characters[idx] = JSON.parse(undoStack.pop());
+    saveData();
+    updateUndoButton();
+    renderSheet();
+    showToast("Cambio deshecho.");
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// ===================== PLANTILLAS =====================
+function buildAttributesTemplate(tpl) {
+  if (tpl === "dnd6") {
+    return [
+      { id: uid(), name: "Fuerza", val: 10, autoMod: true, modManual: 0, saveProf: false },
+      { id: uid(), name: "Destreza", val: 10, autoMod: true, modManual: 0, saveProf: false },
+      { id: uid(), name: "Constitución", val: 10, autoMod: true, modManual: 0, saveProf: false },
+      { id: uid(), name: "Inteligencia", val: 10, autoMod: true, modManual: 0, saveProf: false },
+      { id: uid(), name: "Sabiduría", val: 10, autoMod: true, modManual: 0, saveProf: false },
+      { id: uid(), name: "Carisma", val: 10, autoMod: true, modManual: 0, saveProf: false }
+    ];
+  }
+  if (tpl === "tri3") {
+    return [
+      { id: uid(), name: "Cuerpo", val: 12, autoMod: true, modManual: 1, saveProf: false },
+      { id: uid(), name: "Mente", val: 10, autoMod: true, modManual: 0, saveProf: false },
+      { id: uid(), name: "Espíritu", val: 10, autoMod: true, modManual: 0, saveProf: false }
+    ];
+  }
+  return [];
+}
+
+function getAttrMod(attr) {
+  return attr.autoMod ? calcAutoMod(attr.val) : (parseInt(attr.modManual, 10) || 0);
+}
+
+function getAttrModByName(pj, attrName) {
+  if (!attrName) return 0;
+  const target = attrName.toLowerCase().trim();
+  const found = (pj.attributes || []).find(a => {
+    const n = (a.name || "").toLowerCase().trim();
+    return n === target || n.startsWith(target.slice(0, 3));
+  });
+  return found ? getAttrMod(found) : 0;
+}
+
+function getSkillBonus(pj, skill) {
+  const base = getAttrModByName(pj, skill.attr);
+  const prof = parseInt(pj.profBonus, 10) || 0;
+  const level = parseInt(skill.profLevel, 10) || 0; // 0: ○, 1: ●, 2: ◎
+  return base + prof * level;
+}
+
+// ===================== SINCRONIZACIÓN CON EL DM =====================
+function buildFichaTexto(pj) {
+  const lines = [];
+  lines.push(`=== FICHA: ${pj.name} (Nivel ${pj.level}) ===`);
+  if (pj.subtitle) lines.push(`${pj.subtitle}`);
+  const boxes = (pj.topBoxes || []).map(b => `${b.label}: ${b.value}`).join(" | ");
+  if (boxes) lines.push(boxes);
+  lines.push(`PG: ${pj.hp.cur}/${pj.hp.max} | Dados de Golpe: ${pj.hitDice.cur}/${pj.hitDice.max} (${pj.hitDieType || "d8"}) | Competencia: ${formatMod(pj.profBonus)}`);
+
+  if ((pj.resources || []).length) {
+    lines.push("Recursos: " + pj.resources.map(r => `${r.name} ${r.cur}/${r.max} (${r.recharge === "short" ? "DC" : "DL"})`).join(", "));
+  }
+  if ((pj.attributes || []).length) {
+    lines.push("Características: " + pj.attributes.map(a => {
+      const m = getAttrMod(a);
+      const s = m + (a.saveProf ? (parseInt(pj.profBonus, 10) || 0) : 0);
+      return `${a.name} ${a.val} (${formatMod(m)}, Salv ${formatMod(s)}${a.saveProf ? "*" : ""})`;
+    }).join(" | "));
+  }
+  if ((pj.skills || []).length) {
+    const profSkills = pj.skills.filter(s => (s.profLevel || 0) > 0);
+    if (profSkills.length) {
+      lines.push("Habilidades destacadas: " + profSkills.map(s => `${s.profLevel === 2 ? "◎" : "●"} ${s.name} ${formatMod(getSkillBonus(pj, s))}`).join(", "));
+    }
+  }
+  if ((pj.weapons || []).length) {
+    lines.push("Armas: " + pj.weapons.map(w => `${w.name} (${formatMod(w.attackBonus)}, ${w.damage})`).join(" | "));
+  }
+  if ((pj.spells || []).length) {
+    lines.push("Conjuros/Rasgos: " + pj.spells.map(sp => `${sp.name}${sp.tag ? ` [${sp.tag}]` : ""}`).join(", "));
+  }
+  if ((pj.inventory || []).length) {
+    lines.push("Inventario: " + pj.inventory.map(i => `${i.name} x${i.qty}`).join(", "));
+  }
+  if (pj.notes && pj.notes.trim()) {
+    lines.push("Notas: " + pj.notes.trim().slice(0, 350));
+  }
+  return lines.join("\n");
+}
+
+function sendSheetToDM(showFeedback = false) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  const fichaTexto = buildFichaTexto(pj);
+  try {
+    window.parent.postMessage({
+      origen: "SAGA_FICHA",
+      tipo: "SYNC_FICHA_BASE",
+      fichaTexto,
+      pj: JSON.parse(JSON.stringify(pj))
+    }, "*");
+    if (showFeedback) showToast(`Ficha de ${pj.name} enviada al DM.`);
+  } catch (e) {
+    console.error("Error postMessage:", e);
+    if (showFeedback) showToast("No se pudo enviar al DM.");
+  }
+}
+
+// ===================== PANTALLA 1: HUB =====================
+function renderHub() {
+  const container = document.getElementById("pjListContainer");
+  if (!state.characters.length) {
+    container.innerHTML = `<div class="empty-state">No hay personajes guardados todavía.<br>Pulsa <b>＋ Nuevo personaje</b> para empezar o importa un archivo <b>.JSON</b>.</div>`;
+    return;
+  }
+
+  container.innerHTML = state.characters.map(pj => {
+    const firstBox = (pj.topBoxes && pj.topBoxes[0]) ? `${escapeHtml(pj.topBoxes[0].label)} ${escapeHtml(pj.topBoxes[0].value)}` : "";
+    return `
+      <div class="pj-card">
+        <div class="pj-card-top">
+          <div class="pj-card-title">${escapeHtml(pj.name)}</div>
+          <span class="pj-card-lvl">Nv. ${pj.level}</span>
+        </div>
+        <div class="pj-card-sub">${escapeHtml(pj.subtitle || "Sin subtítulo")}</div>
+        <div class="pj-card-stats">
+          <span>❤ PG: <b>${pj.hp.cur}/${pj.hp.max}</b></span>
+          ${firstBox ? `<span>🛡 <b>${firstBox}</b></span>` : ""}
+          <span>🎲 ${escapeHtml(pj.hitDieType || "d8")}</span>
+        </div>
+        <div class="pj-card-btns">
+          <button class="btn btn-primary btn-sm btn-open" onclick="openCharacter('${pj.id}')">Abrir hoja</button>
+          <button class="btn btn-sec btn-sm" onclick="duplicateCharacter('${pj.id}')">Duplicar</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCharacter('${pj.id}')">Borrar</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openNewCharacterModal() {
+  document.getElementById("newCharName").value = "";
+  document.getElementById("newCharSub").value = "";
+  document.getElementById("newCharLvl").value = "1";
+  document.getElementById("newCharHp").value = "12";
+  document.getElementById("newCharTemplate").value = "dnd6";
+  document.getElementById("newCharModal").classList.add("open");
+}
+
+function createNewCharacter() {
+  const name = document.getElementById("newCharName").value.trim() || "Nuevo Héroe";
+  const subtitle = document.getElementById("newCharSub").value.trim() || "Aventurero";
+  const level = Math.max(1, parseInt(document.getElementById("newCharLvl").value, 10) || 1);
+  const maxHp = Math.max(1, parseInt(document.getElementById("newCharHp").value, 10) || 12);
+  const tpl = document.getElementById("newCharTemplate").value;
+
+  const newPJ = {
+    id: uid(),
+    name,
+    subtitle,
+    level,
+    profBonus: Math.max(2, Math.floor((level - 1) / 4) + 2),
+    hitDieType: "d8",
+    hitDice: { cur: level, max: level },
+    hp: { cur: maxHp, max: maxHp },
+    topBoxes: [
+      { id: uid(), label: "CA", value: "10" },
+      { id: uid(), label: "Iniciativa", value: "+0" },
+      { id: uid(), label: "Velocidad", value: "30 pies" }
+    ],
+    resources: [
+      { id: uid(), name: "Recurso / Espacio", cur: 1, max: 1, recharge: "short" }
+    ],
+    attributes: buildAttributesTemplate(tpl),
+    skills: [],
+    weapons: [],
+    spells: [],
+    inventory: [],
+    notes: ""
+  };
+
+  state.characters.unshift(newPJ);
+  saveData();
+  closeModal("newCharModal");
+  openCharacter(newPJ.id);
+  sendSheetToDM(false);
+  showToast(`${name} creado y sincronizado con el DM.`);
+}
+
+function duplicateCharacter(id) {
+  const orig = state.characters.find(c => c.id === id);
+  if (!orig) return;
+  const copy = JSON.parse(JSON.stringify(orig));
+  copy.id = uid();
+  copy.name = `${orig.name} (Copia)`;
+  state.characters.unshift(copy);
+  saveData();
+  renderHub();
+  showToast("Personaje duplicado.");
+}
+
+function deleteCharacter(id) {
+  const orig = state.characters.find(c => c.id === id);
+  if (!orig) return;
+  if (!confirm(`¿Borrar definitivamente a "${orig.name}"?`)) return;
+  state.characters = state.characters.filter(c => c.id !== id);
+  saveData();
+  renderHub();
+  showToast("Personaje eliminado.");
+}
+
+function openCharacter(id) {
+  state.activeId = id;
+  state.editMode = false;
+  undoStack = [];
+  updateUndoButton();
+  document.getElementById("screen-hub").classList.remove("active");
+  document.getElementById("screen-sheet").classList.add("active");
+  renderSheet();
+}
+
+function goToHub() {
+  state.editMode = false;
+  document.getElementById("appShell").classList.remove("editing");
+  document.getElementById("screen-sheet").classList.remove("active");
+  document.getElementById("screen-hub").classList.add("active");
+  renderHub();
+}
+
+// ===================== EXPORTAR / IMPORTAR JSON =====================
+function exportAllJSON() {
+  const payload = {
+    app: "SaGa DM - Ficha",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    characters: state.characters
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `saga_dm_fichas_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Respaldo .JSON descargado.");
+}
+
+function triggerImportJSON() {
+  document.getElementById("importFileInput").value = "";
+  document.getElementById("importFileInput").click();
+}
+
+function handleImportJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      let imported = [];
+      if (Array.isArray(parsed)) imported = parsed;
+      else if (parsed && Array.isArray(parsed.characters)) imported = parsed.characters;
+      else if (parsed && parsed.name && parsed.hp) imported = [parsed];
+
+      if (!imported.length) {
+        showToast("Archivo JSON sin personajes válidos.");
+        return;
+      }
+
+      imported.forEach(pj => {
+        pj.id = uid();
+        state.characters.unshift(pj);
+      });
+      saveData();
+      renderHub();
+      state.activeId = imported[0].id;
+      sendSheetToDM(false);
+      showToast(`${imported.length} personaje(s) importado(s) y sincronizado(s).`);
+    } catch (err) {
+      console.error(err);
+      showToast("Error al leer el archivo JSON.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ===================== PANTALLA 2: HOJA INDIVIDUAL =====================
+function toggleEditMode() {
+  state.editMode = !state.editMode;
+  document.getElementById("appShell").classList.toggle("editing", state.editMode);
+  document.getElementById("btnEditToggle").textContent = state.editMode ? "✓ Listo" : "✎ Editar";
+  renderSheet();
+}
+
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === tabName);
+  });
+  document.querySelectorAll(".tab-pane").forEach(pane => {
+    pane.classList.toggle("active", pane.id === `tab-${tabName}`);
+  });
+}
+
+function renderSheet() {
+  const pj = getActivePJ();
+  if (!pj) return goToHub();
+
+  // Cabecera
+  document.getElementById("pjNameDisp").textContent = pj.name;
+  document.getElementById("pjLvlDisp").textContent = `Nivel ${pj.level}`;
+  document.getElementById("pjSubDisp").textContent = pj.subtitle || "Sin subtítulo";
+
+  document.getElementById("sheetIdentityView").style.display = state.editMode ? "none" : "block";
+  document.getElementById("sheetIdentityEdit").style.display = state.editMode ? "block" : "none";
+  if (state.editMode) {
+    document.getElementById("editName").value = pj.name || "";
+    document.getElementById("editSubtitle").value = pj.subtitle || "";
+    document.getElementById("editLevel").value = pj.level || 1;
+    document.getElementById("editProfBonus").value = (pj.profBonus !== undefined && pj.profBonus !== null ? pj.profBonus : 2);
+    document.getElementById("editHitDieType").value = pj.hitDieType || "d8";
+  }
+
+  // Casillas superiores
+  const tb = document.getElementById("topBoxesContainer");
+  tb.innerHTML = (pj.topBoxes || []).map(b => {
+    if (state.editMode) {
+      return `
+        <div class="stat-box">
+          <button class="btn btn-danger btn-xs del-mini" onclick="deleteTopBox('${b.id}')">✕</button>
+          <input type="text" value="${escapeHtml(b.label)}" placeholder="Etiqueta" style="font-size:0.7rem; padding:3px; margin-bottom:4px; text-align:center;" oninput="updateTopBox('${b.id}','label',this.value)">
+          <input type="text" value="${escapeHtml(b.value)}" placeholder="Valor" style="font-size:0.9rem; font-weight:700; padding:3px; text-align:center;" oninput="updateTopBox('${b.id}','value',this.value)">
+        </div>`;
+    }
+    return `
+      <div class="stat-box">
+        <div class="stat-box-label">${escapeHtml(b.label)}</div>
+        <div class="stat-box-val">${escapeHtml(b.value)}</div>
+      </div>`;
+  }).join("");
+  document.getElementById("addTopBoxWrap").style.display = state.editMode ? "block" : "none";
+
+  // PG y barra
+  const cur = Math.max(0, parseInt(pj.hp.cur, 10) || 0);
+  const max = Math.max(1, parseInt(pj.hp.max, 10) || 1);
+  const pct = Math.min(100, Math.max(0, (cur / max) * 100));
+  document.getElementById("hpCurDisp").textContent = cur;
+  document.getElementById("hpMaxDisp").textContent = max;
+  const fill = document.getElementById("hpBarFill");
+  fill.style.width = `${pct}%`;
+  fill.style.background = pct > 50 ? "var(--hp-green)" : (pct > 25 ? "var(--hp-amber)" : "var(--hp-red)");
+
+  document.getElementById("hpMaxEditWrap").style.display = state.editMode ? "block" : "none";
+  if (state.editMode) {
+    document.getElementById("editHpCur").value = cur;
+    document.getElementById("editHpMax").value = max;
+  }
+
+  // Dados de Golpe y Competencia
+  document.getElementById("hdTypeDisp").textContent = pj.hitDieType || "d8";
+  document.getElementById("hdCurDisp").textContent = pj.hitDice.cur;
+  document.getElementById("hdMaxDisp").textContent = pj.hitDice.max;
+  document.getElementById("profBonusDisp").textContent = formatMod(pj.profBonus);
+
+  // Recursos dinámicos
+  const resCont = document.getElementById("resourcesContainer");
+  resCont.innerHTML = (pj.resources || []).map(r => {
+    if (state.editMode) {
+      return `
+        <div class="resource-item" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; gap:4px; align-items:center;">
+            <input type="text" value="${escapeHtml(r.name)}" placeholder="Nombre" oninput="updateResource('${r.id}','name',this.value)">
+            <button class="btn btn-danger btn-xs" onclick="deleteResource('${r.id}')">✕</button>
+          </div>
+          <div class="edit-grid">
+            <div>
+              <label class="field-label">Máx</label>
+              <input type="number" min="1" value="${r.max}" oninput="updateResource('${r.id}','max',parseInt(this.value,10)||1)">
+            </div>
+            <div>
+              <label class="field-label">Recarga</label>
+              <select onchange="updateResource('${r.id}','recharge',this.value)">
+                <option value="short" ${r.recharge === "short" ? "selected" : ""}>Descanso Corto (+DC)</option>
+                <option value="long" ${r.recharge === "long" ? "selected" : ""}>Descanso Largo (DL)</option>
+              </select>
+            </div>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="resource-item">
+        <div class="resource-name">
+          ${escapeHtml(r.name)}
+          <span class="resource-meta">(${r.recharge === "short" ? "+DC" : "DL"})</span>
+        </div>
+        <div class="resource-ctrl">
+          <button class="btn btn-sec btn-xs" onclick="adjustResource('${r.id}',-1)">−</button>
+          <span style="min-width:34px; text-align:center; font-weight:700;">${r.cur}/${r.max}</span>
+          <button class="btn btn-sec btn-xs" onclick="adjustResource('${r.id}',1)">＋</button>
+        </div>
+      </div>`;
+  }).join("");
+  document.getElementById("addResourceWrap").style.display = state.editMode ? "block" : "none";
+
+  // Características
+  document.getElementById("btnAddAttr").style.display = state.editMode ? "inline-flex" : "none";
+  renderAttributes(pj);
+  renderSkills(pj);
+  renderWeapons(pj);
+  renderSpells(pj);
+  renderInventory(pj);
+  document.getElementById("notesArea").value = pj.notes || "";
+}
+
+function updateIdentityField(field, value) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj[field] = value;
+  if (field === "level") {
+    pj.hitDice.max = Math.max(1, value);
+    if (pj.hitDice.cur > pj.hitDice.max) pj.hitDice.cur = pj.hitDice.max;
+  }
+  saveData();
+  document.getElementById("pjNameDisp").textContent = pj.name;
+  document.getElementById("pjLvlDisp").textContent = `Nivel ${pj.level}`;
+  document.getElementById("pjSubDisp").textContent = pj.subtitle || "Sin subtítulo";
+  document.getElementById("hdTypeDisp").textContent = pj.hitDieType || "d8";
+  document.getElementById("hdMaxDisp").textContent = pj.hitDice.max;
+  document.getElementById("profBonusDisp").textContent = formatMod(pj.profBonus);
+}
+
+function levelUpPJ() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.level = (parseInt(pj.level, 10) || 1) + 1;
+  pj.hitDice.max = pj.level;
+  pj.hitDice.cur = pj.level;
+  pj.profBonus = Math.max(pj.profBonus || 2, Math.floor((pj.level - 1) / 4) + 2);
+  saveData();
+  renderSheet();
+  sendSheetToDM(false);
+  showToast(`¡${pj.name} sube a Nivel ${pj.level}! Ficha enviada al DM.`);
+}
+
+// Casillas superiores CRUD
+function ensureEditMode() {
+  if (!state.editMode) {
+    state.editMode = true;
+    const shell = document.getElementById("appShell");
+    const btn = document.getElementById("btnEditToggle");
+    if (shell) shell.classList.add("editing");
+    if (btn) btn.textContent = "✓ Listo";
+  }
+}
+
+function addTopBox() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.topBoxes = pj.topBoxes || [];
+  pj.topBoxes.push({ id: uid(), label: "Stat", value: "0" });
+  saveData();
+  ensureEditMode();
+  renderSheet();
+}
+function updateTopBox(id, field, val) {
+  const pj = getActivePJ();
+  const box = (pj?.topBoxes || []).find(b => b.id === id);
+  if (!box) return;
+  box[field] = val;
+  saveData();
+}
+function deleteTopBox(id) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.topBoxes = (pj.topBoxes || []).filter(b => b.id !== id);
+  saveData();
+  renderSheet();
+}
+
+// PG y Dados de Golpe
+function adjustHP(delta) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.hp.cur = Math.min(pj.hp.max, Math.max(0, (parseInt(pj.hp.cur, 10) || 0) + delta));
+  saveData();
+  renderSheet();
+}
+function setHpField(field, val) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  const num = isNaN(val) ? 0 : val;
+  if (field === "max") pj.hp.max = Math.max(1, num);
+  if (field === "cur") pj.hp.cur = Math.max(0, Math.min(pj.hp.max, num));
+  saveData();
+  const pct = Math.min(100, Math.max(0, (pj.hp.cur / pj.hp.max) * 100));
+  document.getElementById("hpCurDisp").textContent = pj.hp.cur;
+  document.getElementById("hpMaxDisp").textContent = pj.hp.max;
+  const fill = document.getElementById("hpBarFill");
+  fill.style.width = `${pct}%`;
+  fill.style.background = pct > 50 ? "var(--hp-green)" : (pct > 25 ? "var(--hp-amber)" : "var(--hp-red)");
+}
+function adjustHitDice(delta) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.hitDice.cur = Math.min(pj.hitDice.max, Math.max(0, (parseInt(pj.hitDice.cur, 10) || 0) + delta));
+  saveData();
+  renderSheet();
+}
+
+// Recursos y Descansos
+function addResource() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.resources = pj.resources || [];
+  pj.resources.push({ id: uid(), name: "Nuevo recurso", cur: 1, max: 1, recharge: "short" });
+  saveData();
+  ensureEditMode();
+  renderSheet();
+}
+function updateResource(id, field, val) {
+  const pj = getActivePJ();
+  const r = (pj?.resources || []).find(x => x.id === id);
+  if (!r) return;
+  r[field] = val;
+  if (field === "max" && r.cur > r.max) r.cur = r.max;
+  saveData();
+}
+function deleteResource(id) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.resources = (pj.resources || []).filter(x => x.id !== id);
+  saveData();
+  renderSheet();
+}
+function adjustResource(id, delta) {
+  const pj = getActivePJ();
+  const r = (pj?.resources || []).find(x => x.id === id);
+  if (!r) return;
+  pushUndo();
+  r.cur = Math.min(r.max, Math.max(0, (parseInt(r.cur, 10) || 0) + delta));
+  saveData();
+  renderSheet();
+}
+function shortRest() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  (pj.resources || []).forEach(r => {
+    if (r.recharge === "short") r.cur = r.max;
+  });
+  saveData();
+  renderSheet();
+  showToast("Descanso Corto: recursos +DC recuperados.");
+}
+function longRest() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.hp.cur = pj.hp.max;
+  pj.hitDice.cur = Math.min(pj.hitDice.max, pj.hitDice.cur + Math.max(1, Math.floor(pj.hitDice.max / 2)));
+  (pj.resources || []).forEach(r => {
+    r.cur = r.max;
+  });
+  saveData();
+  renderSheet();
+  showToast("Descanso Largo: PG, mitad de DG y recursos restaurados.");
+}
+
+// ===================== CARACTERÍSTICAS =====================
+function renderAttributes(pj) {
+  const cont = document.getElementById("attrsContainer");
+  const attrs = pj.attributes || [];
+  if (!attrs.length && !state.editMode) {
+    cont.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Sin características. Pulsa <b>✎ Editar</b> para añadir las que necesites.</div>`;
+    return;
+  }
+
+  cont.innerHTML = attrs.map(a => {
+    const mod = getAttrMod(a);
+    const saveMod = mod + (a.saveProf ? (parseInt(pj.profBonus, 10) || 0) : 0);
+
+    if (state.editMode) {
+      return `
+        <div class="attr-card" style="text-align:left;">
+          <div style="display:flex; justify-content:space-between; gap:4px; margin-bottom:4px;">
+            <input type="text" value="${escapeHtml(a.name)}" placeholder="Nombre" oninput="updateAttr('${a.id}','name',this.value)">
+            <button class="btn btn-danger btn-xs" onclick="deleteAttr('${a.id}')">✕</button>
+          </div>
+          <label class="field-label">Puntuación</label>
+          <input type="number" value="${a.val}" oninput="updateAttr('${a.id}','val',parseInt(this.value,10)||0)">
+          <label class="checkbox-row">
+            <input type="checkbox" ${a.autoMod ? "checked" : ""} onchange="updateAttr('${a.id}','autoMod',this.checked)">
+            Auto-mod ((val−10)/2)
+          </label>
+          ${!a.autoMod ? `
+            <div style="margin-top:4px;">
+              <label class="field-label">Mod. manual</label>
+              <input type="number" value="${(a.modManual !== undefined && a.modManual !== null ? a.modManual : 0)}" oninput="updateAttr('${a.id}','modManual',parseInt(this.value,10)||0)">
+            </div>
+          ` : ""}
+          <label class="checkbox-row">
+            <input type="checkbox" ${a.saveProf ? "checked" : ""} onchange="updateAttr('${a.id}','saveProf',this.checked)">
+            Competente en Salvación
+          </label>
+        </div>`;
+    }
+
+    return `
+      <div class="attr-card">
+        <div class="attr-name">${escapeHtml(a.name)}</div>
+        <div class="attr-score">Valor: ${a.val}</div>
+        <button class="attr-mod-btn" onclick="rollCheck('${escapeHtml(a.name)}', ${mod}, 'Prueba de característica')">
+          ${formatMod(mod)}
+        </button>
+        <button class="save-btn" onclick="rollCheck('Salvación de ${escapeHtml(a.name)}', ${saveMod}, 'Tirada de salvación')">
+          <span>${a.saveProf ? "●" : "○"} Salv.</span>
+          <b>${formatMod(saveMod)}</b>
+        </button>
+      </div>`;
+  }).join("");
+}
+
+function addAttribute() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.attributes = pj.attributes || [];
+  pj.attributes.push({ id: uid(), name: "Nueva", val: 10, autoMod: true, modManual: 0, saveProf: false });
+  saveData();
+  ensureEditMode();
+  renderSheet();
+}
+function updateAttr(id, field, val) {
+  const pj = getActivePJ();
+  const a = (pj?.attributes || []).find(x => x.id === id);
+  if (!a) return;
+  a[field] = val;
+  saveData();
+  if (field === "autoMod") renderSheet();
+}
+function deleteAttr(id) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.attributes = (pj.attributes || []).filter(x => x.id !== id);
+  saveData();
+  renderSheet();
+}
+
+// ===================== HABILIDADES =====================
+const DND5E_SKILLS = [
+  ["Acrobacias", "Destreza"],
+  ["Atletismo", "Fuerza"],
+  ["Engaño", "Carisma"],
+  ["Historia", "Inteligencia"],
+  ["Interpretación", "Carisma"],
+  ["Intimidación", "Carisma"],
+  ["Investigación", "Inteligencia"],
+  ["Juego de Manos", "Destreza"],
+  ["Medicina", "Sabiduría"],
+  ["Naturaleza", "Inteligencia"],
+  ["Percepción", "Sabiduría"],
+  ["Perspicacia", "Sabiduría"],
+  ["Persuasión", "Carisma"],
+  ["Religión", "Inteligencia"],
+  ["Sigilo", "Destreza"],
+  ["Supervivencia", "Sabiduría"],
+  ["Trato con Animales", "Sabiduría"],
+  ["Arcanos", "Inteligencia"]
+];
+
+function renderSkills(pj) {
+  const cont = document.getElementById("skillsContainer");
+  const skills = pj.skills || [];
+  if (!skills.length) {
+    cont.innerHTML = `<div class="empty-state">Sin habilidades registradas.<br>Pulsa <b>＋ Cargar 18 habilidades D&amp;D 5e</b> o añade las tuyas.</div>`;
+    return;
+  }
+
+  const profIcons = ["○", "●", "◎"];
+  cont.innerHTML = skills.map(s => {
+    const bonus = getSkillBonus(pj, s);
+    const icon = profIcons[s.profLevel || 0] || "○";
+    if (state.editMode) {
+      return `
+        <div class="skill-row" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; gap:5px; align-items:center;">
+            <input type="text" value="${escapeHtml(s.name)}" placeholder="Habilidad" oninput="updateSkill('${s.id}','name',this.value)">
+            <button class="btn btn-danger btn-xs" onclick="deleteSkill('${s.id}')">✕</button>
+          </div>
+          <div style="display:flex; gap:5px; margin-top:4px; align-items:center;">
+            <input type="text" value="${escapeHtml(s.attr)}" placeholder="Característica (ej. Destreza)" oninput="updateSkill('${s.id}','attr',this.value)">
+            <button class="btn btn-sec btn-xs" onclick="cycleSkillProf('${s.id}')">${icon}</button>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="skill-row">
+        <button class="skill-prof-btn" title="Cambiar competencia" onclick="cycleSkillProf('${s.id}')">${icon}</button>
+        <div class="skill-info" onclick="rollCheck('${escapeHtml(s.name)}', ${bonus}, 'Prueba de habilidad (${escapeHtml(s.attr)})')">
+          <div class="skill-name">${escapeHtml(s.name)}</div>
+          <div class="skill-attr">${escapeHtml(s.attr || "—")}</div>
+        </div>
+        <button class="skill-bonus-btn" onclick="rollCheck('${escapeHtml(s.name)}', ${bonus}, 'Prueba de habilidad (${escapeHtml(s.attr)})')">
+          ${formatMod(bonus)}
+        </button>
+      </div>`;
+  }).join("");
+}
+
+function loadDnd5eSkills() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.skills = pj.skills || [];
+  const existing = new Set(pj.skills.map(s => (s.name || "").toLowerCase()));
+  let added = 0;
+  DND5E_SKILLS.forEach(([name, attr]) => {
+    if (!existing.has(name.toLowerCase())) {
+      pj.skills.push({ id: uid(), name, attr, profLevel: 0 });
+      added++;
+    }
+  });
+  saveData();
+  renderSheet();
+  showToast(added ? `${added} habilidades D&D 5e añadidas.` : "Las 18 habilidades ya están cargadas.");
+}
+
+function addSkill() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.skills = pj.skills || [];
+  pj.skills.push({ id: uid(), name: "Nueva habilidad", attr: (pj.attributes[0]?.name || ""), profLevel: 0 });
+  saveData();
+  ensureEditMode();
+  renderSheet();
+}
+function updateSkill(id, field, val) {
+  const pj = getActivePJ();
+  const s = (pj?.skills || []).find(x => x.id === id);
+  if (!s) return;
+  s[field] = val;
+  saveData();
+}
+function cycleSkillProf(id) {
+  const pj = getActivePJ();
+  const s = (pj?.skills || []).find(x => x.id === id);
+  if (!s) return;
+  pushUndo();
+  s.profLevel = ((parseInt(s.profLevel, 10) || 0) + 1) % 3;
+  saveData();
+  renderSheet();
+}
+function deleteSkill(id) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.skills = (pj.skills || []).filter(x => x.id !== id);
+  saveData();
+  renderSheet();
+}
+
+// ===================== COMBATE (ARMAS) =====================
+function renderWeapons(pj) {
+  const cont = document.getElementById("weaponsContainer");
+  const weapons = pj.weapons || [];
+  if (!weapons.length) {
+    cont.innerHTML = `<div class="empty-state">Sin armas añadidas. Pulsa <b>＋ Añadir arma</b>.</div>`;
+    return;
+  }
+  cont.innerHTML = weapons.map(w => {
+    if (state.editMode) {
+      return `
+        <div class="item-card">
+          <div style="display:flex; gap:5px; margin-bottom:4px;">
+            <input type="text" value="${escapeHtml(w.name)}" placeholder="Nombre del arma" oninput="updateWeapon('${w.id}','name',this.value)">
+            <button class="btn btn-danger btn-xs" onclick="deleteWeapon('${w.id}')">✕</button>
+          </div>
+          <div class="edit-grid">
+            <div>
+              <label class="field-label">Bono de Impacto</label>
+              <input type="number" value="${(w.attackBonus !== undefined && w.attackBonus !== null ? w.attackBonus : 0)}" oninput="updateWeapon('${w.id}','attackBonus',parseInt(this.value,10)||0)">
+            </div>
+            <div>
+              <label class="field-label">Daño (ej. 1d8+3)</label>
+              <input type="text" value="${escapeHtml(w.damage)}" oninput="updateWeapon('${w.id}','damage',this.value)">
+            </div>
+            <div class="edit-grid-full">
+              <label class="field-label">Notas / Propiedades</label>
+              <input type="text" value="${escapeHtml(w.notes || "")}" placeholder="Versátil, alcance..." oninput="updateWeapon('${w.id}','notes',this.value)">
+            </div>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="item-card">
+        <div class="item-card-head">
+          <div>
+            <div class="item-title">${escapeHtml(w.name)}</div>
+            <div class="item-meta">Impacto: <b>${formatMod(w.attackBonus)}</b> · Daño: <b>${escapeHtml(w.damage)}</b></div>
+          </div>
+        </div>
+        ${w.notes ? `<div class="item-desc">${escapeHtml(w.notes)}</div>` : ""}
+        <div class="item-actions">
+          <button class="btn btn-primary btn-xs" onclick="rollCheck('Ataque: ${escapeHtml(w.name)}', ${parseInt(w.attackBonus,10)||0}, 'Tirada de impacto')">🎲 Impacto</button>
+          <button class="btn btn-sec btn-xs" onclick="rollDamage('Daño: ${escapeHtml(w.name)}', '${escapeHtml(w.damage)}')">💥 Daño</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function addWeapon() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.weapons = pj.weapons || [];
+  pj.weapons.push({ id: uid(), name: "Espada larga", attackBonus: 4, damage: "1d8+2", notes: "" });
+  saveData();
+  ensureEditMode();
+  renderSheet();
+}
+function updateWeapon(id, field, val) {
+  const pj = getActivePJ();
+  const w = (pj?.weapons || []).find(x => x.id === id);
+  if (!w) return;
+  w[field] = val;
+  saveData();
+}
+function deleteWeapon(id) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.weapons = (pj.weapons || []).filter(x => x.id !== id);
+  saveData();
+  renderSheet();
+}
+
+// ===================== CONJUROS Y RASGOS =====================
+function renderSpells(pj) {
+  const cont = document.getElementById("spellsContainer");
+  const spells = pj.spells || [];
+  if (!spells.length) {
+    cont.innerHTML = `<div class="empty-state">Sin conjuros ni rasgos. Pulsa <b>＋ Añadir conjuro / rasgo</b>.</div>`;
+    return;
+  }
+  cont.innerHTML = spells.map(sp => {
+    if (state.editMode) {
+      return `
+        <div class="item-card">
+          <div style="display:flex; gap:5px; margin-bottom:4px;">
+            <input type="text" value="${escapeHtml(sp.name)}" placeholder="Nombre" oninput="updateSpell('${sp.id}','name',this.value)">
+            <button class="btn btn-danger btn-xs" onclick="deleteSpell('${sp.id}')">✕</button>
+          </div>
+          <div class="edit-grid">
+            <div>
+              <label class="field-label">Etiqueta / Nivel</label>
+              <input type="text" value="${escapeHtml(sp.tag || "")}" placeholder="Nv. 1 / Rasgo" oninput="updateSpell('${sp.id}','tag',this.value)">
+            </div>
+            <div>
+              <label class="field-label">Tirada (opcional)</label>
+              <input type="text" value="${escapeHtml(sp.dice || "")}" placeholder="ej. 3d6 o 1d20+5" oninput="updateSpell('${sp.id}','dice',this.value)">
+            </div>
+            <div class="edit-grid-full">
+              <label class="field-label">Descripción</label>
+              <textarea style="min-height:60px;" oninput="updateSpell('${sp.id}','desc',this.value)">${escapeHtml(sp.desc || "")}</textarea>
+            </div>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="item-card">
+        <div class="item-card-head">
+          <div>
+            <div class="item-title">${escapeHtml(sp.name)}</div>
+            ${sp.tag ? `<div class="item-meta">${escapeHtml(sp.tag)}</div>` : ""}
+          </div>
+          ${sp.dice ? `<button class="btn btn-primary btn-xs" onclick="rollDamage('${escapeHtml(sp.name)}', '${escapeHtml(sp.dice)}')">🎲 ${escapeHtml(sp.dice)}</button>` : ""}
+        </div>
+        ${sp.desc ? `<div class="item-desc">${escapeHtml(sp.desc)}</div>` : ""}
+      </div>`;
+  }).join("");
+}
+
+function addSpell() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.spells = pj.spells || [];
+  pj.spells.push({ id: uid(), name: "Nuevo conjuro / rasgo", tag: "Nv. 1", dice: "", desc: "" });
+  saveData();
+  ensureEditMode();
+  renderSheet();
+}
+function updateSpell(id, field, val) {
+  const pj = getActivePJ();
+  const sp = (pj?.spells || []).find(x => x.id === id);
+  if (!sp) return;
+  sp[field] = val;
+  saveData();
+}
+function deleteSpell(id) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.spells = (pj.spells || []).filter(x => x.id !== id);
+  saveData();
+  renderSheet();
+}
+
+// ===================== INVENTARIO =====================
+function renderInventory(pj) {
+  const cont = document.getElementById("invContainer");
+  const inv = pj.inventory || [];
+  if (!inv.length) {
+    cont.innerHTML = `<div class="empty-state">Inventario vacío. Pulsa <b>＋ Añadir objeto</b>.</div>`;
+    return;
+  }
+  cont.innerHTML = inv.map(item => {
+    if (state.editMode) {
+      return `
+        <div class="inv-row" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; gap:5px; align-items:center;">
+            <input type="text" value="${escapeHtml(item.name)}" placeholder="Objeto" oninput="updateInvItem('${item.id}','name',this.value)">
+            <button class="btn btn-danger btn-xs" onclick="deleteInvItem('${item.id}')">✕</button>
+          </div>
+          <div style="margin-top:4px;">
+            <input type="text" value="${escapeHtml(item.notes || "")}" placeholder="Descripción / peso / notas" oninput="updateInvItem('${item.id}','notes',this.value)">
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="inv-row">
+        <div class="inv-info">
+          <div class="item-title" style="font-size:0.88rem;">${escapeHtml(item.name)}</div>
+          ${item.notes ? `<div class="item-meta">${escapeHtml(item.notes)}</div>` : ""}
+        </div>
+        <div class="inv-qty">
+          <button class="btn btn-sec btn-xs" onclick="adjustInvQty('${item.id}',-1)">−</button>
+          <span style="min-width:22px; text-align:center;">${item.qty}</span>
+          <button class="btn btn-sec btn-xs" onclick="adjustInvQty('${item.id}',1)">＋</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function addInventoryItem() {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.inventory = pj.inventory || [];
+  pj.inventory.push({ id: uid(), name: "Nuevo objeto", qty: 1, notes: "" });
+  saveData();
+  ensureEditMode();
+  renderSheet();
+}
+function updateInvItem(id, field, val) {
+  const pj = getActivePJ();
+  const it = (pj?.inventory || []).find(x => x.id === id);
+  if (!it) return;
+  it[field] = val;
+  saveData();
+}
+function adjustInvQty(id, delta) {
+  const pj = getActivePJ();
+  const it = (pj?.inventory || []).find(x => x.id === id);
+  if (!it) return;
+  pushUndo();
+  it.qty = Math.max(0, (parseInt(it.qty, 10) || 0) + delta);
+  saveData();
+  renderSheet();
+}
+function deleteInvItem(id) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pushUndo();
+  pj.inventory = (pj.inventory || []).filter(x => x.id !== id);
+  saveData();
+  renderSheet();
+}
+
+// ===================== NOTAS =====================
+function updateNotes(val) {
+  const pj = getActivePJ();
+  if (!pj) return;
+  pj.notes = val;
+  saveData();
+}
+
+// ===================== TIRADAS RÁPIDAS INTERNAS =====================
+function rollCheck(label, bonus, subtitle) {
+  lastRollSpec = { kind: "check", label, bonus: parseInt(bonus, 10) || 0, subtitle: subtitle || "" };
+  executeLastRoll();
+}
+
+function rollDamage(label, formula) {
+  lastRollSpec = { kind: "dice", label, formula: formula || "1d6" };
+  executeLastRoll();
+}
+
+function rerollLast() {
+  if (!lastRollSpec) return;
+  executeLastRoll();
+}
+
+function executeLastRoll() {
+  const pj = getActivePJ();
+  if (!lastRollSpec) return;
+
+  let total, formulaText, breakdownText, isCrit = false, isFumble = false, rawRolls = [];
+
+  if (lastRollSpec.kind === "check") {
+    const nat = secureRollDie(20);
+    const b = lastRollSpec.bonus;
+    total = nat + b;
+    rawRolls = [nat];
+    formulaText = `1d20 ${b >= 0 ? "+ " + b : "- " + Math.abs(b)}`;
+    breakdownText = `d20: [${nat}] ${b >= 0 ? "+ " + b : "- " + Math.abs(b)}`;
+    isCrit = nat === 20;
+    isFumble = nat === 1;
+  } else {
+    const res = parseAndRollDice(lastRollSpec.formula);
+    total = res.total;
+    rawRolls = res.rolls;
+    formulaText = res.formula;
+    breakdownText = res.rolls.length ? `Dados: [${res.rolls.join(", ")}]${res.bonus ? (res.bonus > 0 ? " + " + res.bonus : " - " + Math.abs(res.bonus)) : ""}` : `Valor fijo: ${res.total}`;
+    isCrit = res.isD20 && res.natural === 20;
+    isFumble = res.isD20 && res.natural === 1;
+  }
+
+  document.getElementById("rollTitle").textContent = lastRollSpec.label;
+  document.getElementById("rollFormula").textContent = formulaText;
+  const totalEl = document.getElementById("rollTotal");
+  totalEl.textContent = total;
+  totalEl.className = "roll-total" + (isCrit ? " crit" : (isFumble ? " fumble" : ""));
+  document.getElementById("rollBreakdown").textContent = breakdownText;
+
+  const tagCont = document.getElementById("rollTagContainer");
+  if (isCrit) tagCont.innerHTML = `<span class="roll-tag crit">¡Crítico Natural!</span>`;
+  else if (isFumble) tagCont.innerHTML = `<span class="roll-tag fumble">¡Pifia Natural!</span>`;
+  else tagCont.innerHTML = "";
+
+  lastRollPayload = {
+    origen: "SAGA_FICHA",
+    tipo: "TIRADA_JUGADOR",
+    pjNombre: pj ? pj.name : "PJ",
+    etiqueta: lastRollSpec.label,
+    formula: formulaText,
+    dados: rawRolls,
+    total,
+    critico: isCrit,
+    pifia: isFumble,
+    texto: `[TIRADA] ${pj ? pj.name : "PJ"} — ${lastRollSpec.label}: ${total} (${formulaText} | ${breakdownText})${isCrit ? " ¡CRÍTICO!" : (isFumble ? " ¡PIFIA!" : "")}`
+  };
+
+  document.getElementById("rollModal").classList.add("open");
+}
+
+function sendLastRollToDM() {
+  if (!lastRollPayload) return;
+  try {
+    window.parent.postMessage(lastRollPayload, "*");
+    showToast("Tirada enviada al DM.");
+    closeModal("rollModal");
+  } catch (e) {
+    console.error(e);
+    showToast("Error al enviar la tirada.");
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+// Cerrar modales tocando el fondo oscuro
+document.querySelectorAll(".modal-backdrop").forEach(bd => {
+  bd.addEventListener("click", (e) => {
+    if (e.target === bd) bd.classList.remove("open");
+  });
+});
+
+// ===================== INICIALIZACIÓN =====================
+loadData();
+renderHub();
+</script>
+</body>
+</html>

@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SaGa DM — Bandeja de Dados</title>
+  <style>
+    :root {
+      --desk: #171411;
+      --desk-top: #241f1a;
+      --parchment: #e7dcc4;
+      --parchment-2: #d8c8a6;
+      --parchment-3: #cbb68c;
+      --ink: #221a12;
+      --ink-muted: #5e4f3d;
+      --border: #9f8a67;
+      --accent: #7c2d12;
+      --danger: #991b1b;
+      --crit: #15803d;
+      --roll-bg: #231e18;
+      --blue: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: radial-gradient(circle at top, var(--desk-top) 0%, var(--desk) 100%);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 14px;
+      padding: 10px 8px 24px;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .ui-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    .sheet-page {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      background: radial-gradient(ellipse at center, #efe5cf 0%, var(--parchment) 75%, #d6c39c 100%);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.65), inset 0 0 26px rgba(120, 92, 52, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 7px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .title-main { font-size: 17px; font-weight: 900; letter-spacing: -0.2px; }
+    .sub-txt { font-size: 11px; color: var(--ink-muted); font-weight: 700; }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--parchment-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-pill.on {
+      background: var(--accent);
+      color: #fdf6e9;
+      border-color: #5c1f0a;
+    }
+
+    .tray-frame {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(145deg, #2d2219 0%, #1b140f 100%);
+      border: 3px solid #6b5335;
+      border-radius: 14px;
+      padding: 5px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5), inset 0 0 18px rgba(0,0,0,0.75);
+    }
+    .tray-felt {
+      position: relative;
+      width: 100%;
+      height: 184px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #2b352c 0%, #19211a 78%, #111712 100%);
+      border: 1.5px solid #4d3d28;
+      box-shadow: inset 0 4px 18px rgba(0,0,0,0.8);
+      cursor: pointer;
+    }
+    canvas#dice-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .tray-hud-top {
+      position: absolute;
+      top: 7px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .hud-badge {
+      background: rgba(23, 20, 17, 0.78);
+      color: #e7dcc4;
+      border: 1px solid rgba(159, 138, 103, 0.5);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .tray-hint {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(23, 20, 17, 0.72);
+      color: #cbb68c;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 10px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .panel {
+      width: 100%;
+      background: rgba(255,250,240,0.48);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .row { display: flex; gap: 5px; align-items: center; width: 100%; min-width: 0; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .section-lbl {
+      font-size: 10px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    input[type="text"] {
+      flex: 1 1 0%;
+      min-width: 0;
+      width: 100%;
+      background: #fbf6eb;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      font-family: inherit;
+    }
+
+    .btn {
+      background: var(--parchment-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .btn:active { background: var(--parchment-3); transform: scale(0.97); }
+    .btn-accent {
+      background: var(--accent);
+      color: #fdf6e9;
+      border-color: #5c1f0a;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 0.7fr 0.7fr 1.1fr 1.5fr;
+      gap: 5px;
+      width: 100%;
+    }
+    .action-grid .btn {
+      width: 100%;
+      padding: 7px 4px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dice-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      width: 100%;
+    }
+    .die-chip {
+      background: rgba(255,250,240,0.72);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 2px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      min-width: 0;
+    }
+    .die-chip:active { background: var(--parchment-3); transform: scale(0.96); }
+
+    .vd-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .pool-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 22px;
+      align-items: center;
+    }
+    .group-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--parchment-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .group-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .roll-card {
+      width: 100%;
+      background: var(--roll-bg);
+      border: 1.5px solid #594a36;
+      border-radius: 14px;
+      padding: 11px;
+      color: #f4efe6;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+    }
+    .rc-sheet {
+      background: #f2e8d5;
+      color: #1f1912;
+      border: 1px solid #b59f79;
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .rc-main { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .rc-total-lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.7px; color: #5e4f3d; }
+    .rc-total-num { font-size: 36px; font-weight: 900; line-height: 1; margin-top: 2px; }
+    .rc-crit-tag { font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 5px; display: inline-block; margin-top: 4px; }
+    .rc-breakdown { flex: 1; min-width: 0; font-size: 11px; font-weight: 800; }
+    .rc-line { display: flex; align-items: baseline; gap: 5px; margin-bottom: 3px; }
+    .rc-line-lbl { text-transform: uppercase; color: #4a3d2f; font-size: 10px; flex-shrink: 0; }
+    .rc-dots { flex: 1; border-bottom: 1.5px dotted #8c7858; transform: translateY(-3px); }
+    .rc-line-val { flex-shrink: 0; font-size: 11px; color: #1f1912; }
+
+    .rc-dice-strip {
+      background: #17130f;
+      border: 1px solid #3c3124;
+      border-radius: 9px;
+      padding: 7px 9px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .rc-raw-badge { background: var(--blue); color: #fff; font-weight: 800; font-size: 11.5px; padding: 3px 7px; border-radius: 6px; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 115px;
+      overflow-y: auto;
+    }
+    .h-item {
+      background: rgba(255,250,240,0.62);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .h-item:active { background: var(--parchment-2); }
+  </style>
+</head>
+<body>
+
+  <div class="sheet-page">
+    <div class="topbar">
+      <div>
+        <div class="title-main">Bandeja de Dados</div>
+        <div class="sub-txt">Mezcla hasta 10 dados · Giro 3D</div>
+      </div>
+      <button id="btn-auto-send" class="toggle-pill on ui-sans" onclick="toggleAutoSend()">
+        ● Envío DM: SÍ
+      </button>
+    </div>
+
+    <div class="tray-frame">
+      <div class="tray-felt" onclick="rollFromInput()" title="Toca la bandeja para lanzar">
+        <canvas id="dice-canvas"></canvas>
+        <div class="tray-hud-top ui-sans">
+          <span class="hud-badge" id="hud-count">BANDEJA: 1 / 10</span>
+          <span class="hud-badge" id="hud-status">LISTA</span>
+        </div>
+        <div class="tray-hint ui-sans">Toca la bandeja o pulsa Tirar</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row-between">
+        <span class="section-lbl ui-sans">Mezcla y agrupación</span>
+        <div class="pool-chips ui-sans" id="pool-groups"></div>
+      </div>
+
+      <div class="row">
+        <input id="dice-formula" type="text" value="1d20" placeholder="Ej. 2d20kh1 + 1d8 + 3" oninput="syncPoolFromFormula()" />
+        <button class="btn" onclick="clearBuilder()">Limpiar</button>
+        <button class="btn btn-accent" onclick="rollFromInput()">Tirar</button>
+      </div>
+
+      <div class="dice-grid">
+        <button class="die-chip" onclick="appendDie('1d4')">+d4</button>
+        <button class="die-chip" onclick="appendDie('1d6')">+d6</button>
+        <button class="die-chip" onclick="appendDie('1d8')">+d8</button>
+        <button class="die-chip" onclick="appendDie('1d10')">+d10</button>
+        <button class="die-chip" onclick="appendDie('1d12')">+d12</button>
+        <button class="die-chip" onclick="appendDie('1d20')">+d20</button>
+        <button class="die-chip" onclick="appendDie('1d100')">+d100</button>
+        <div class="vd-split">
+          <button class="die-chip" onclick="setAdvantage('2d20kh1')" title="Ventaja">V</button>
+          <button class="die-chip" onclick="setAdvantage('2d20kl1')" title="Desventaja">D</button>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button class="btn" onclick="addMod(-1)">−1</button>
+        <button class="btn" onclick="addMod(1)">+1</button>
+        <button class="btn" onclick="repeatLastRoll()">↻ Repetir</button>
+        <button class="btn btn-accent" onclick="sendLastRollManually()">⇪ Enviar al DM</button>
+      </div>
+    </div>
+
+    <div class="roll-card ui-sans">
+      <div class="rc-sheet">
+        <div class="rc-main">
+          <div>
+            <div class="rc-total-lbl" id="res-title">TOTAL</div>
+            <div class="rc-total-num" id="res-total">—</div>
+            <div id="res-tag"></div>
+          </div>
+          <div class="rc-breakdown" id="res-lines">
+            <div class="rc-line"><span class="rc-line-lbl">Agrupa dados y lanza</span><span class="rc-dots"></span><span class="rc-line-val">—</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="rc-dice-strip">
+        <span class="rc-raw-badge" id="res-raw">dados</span>
+        <span id="res-detail" style="color:#cbb68c;font-size:11px;text-align:right;">Esperando tirada</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <span class="section-lbl ui-sans">Historial reciente (toca para relanzar)</span>
+      <div id="history-list" class="history-list ui-sans">
+        <span style="font-size:12px;color:var(--ink-muted);">Sin tiradas en esta sesión.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_DICE_IN_TRAY = 10;
+    const DIE_COLORS = {
+      4:   { fill: "#7c2d12", edge: "#e7dcc4", text: "#fdf6e9" },
+      6:   { fill: "#1e3a5f", edge: "#d8c8a6", text: "#f3f4f6" },
+      8:   { fill: "#1f4d36", edge: "#d8c8a6", text: "#f3f4f6" },
+      10:  { fill: "#4c2863", edge: "#e7dcc4", text: "#fdf6e9" },
+      12:  { fill: "#6b3e11", edge: "#f2e8d5", text: "#fdf6e9" },
+      20:  { fill: "#231e18", edge: "#d4a359", text: "#f2e8d5" },
+      100: { fill: "#3b2f2f", edge: "#cbb68c", text: "#f2e8d5" }
+    };
+
+    let autoSendToDM = true;
+    let lastRollPayload = null;
+    let lastOpts = null;
+    const historyList = [];
+
+    const canvas = document.getElementById("dice-canvas");
+    const ctx = canvas.getContext("2d");
+    let trayDice = [];
+    let animFrameId = null;
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(240, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(170, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawTrayScene();
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    function sidesToPolygonVertices(sides) {
+      if (sides === 4) return 3;
+      if (sides === 6) return 4;
+      if (sides === 8 || sides === 20) return 6;
+      if (sides === 10 || sides === 100) return 5;
+      if (sides === 12) return 8;
+      return 6;
+    }
+
+    function buildIdleDiceFromFormula(formulaStr) {
+      const parsed = parseFormulaTokens(formulaStr);
+      const list = [];
+      const w = canvas.parentElement.clientWidth || 340;
+      const h = canvas.parentElement.clientHeight || 184;
+      const total = parsed.diceList.length;
+      const cols = Math.min(5, Math.max(1, total));
+      const rows = Math.ceil(total / cols);
+
+      parsed.diceList.forEach((d, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = ((col + 1) / (cols + 1)) * w;
+        const y = ((row + 1) / (rows + 1)) * h + 6;
+        list.push({
+          sides: d.sides,
+          value: d.sides,
+          kept: true,
+          crit: false,
+          fumble: false,
+          x,
+          y,
+          z: 0,
+          rx: 0.25,
+          ry: -0.25,
+          rz: (idx % 2 === 0 ? 0.12 : -0.12),
+          vrx: 0,
+          vry: 0,
+          vrz: 0
+        });
+      });
+      trayDice = list;
+      drawTrayScene();
+    }
+
+    function launch3DRollAnimation(rolledDiceObjects, onComplete) {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const w = canvas.parentElement.clientWidth || 340;
+      const h = canvas.parentElement.clientHeight || 184;
+      const count = rolledDiceObjects.length;
+      const cols = Math.min(5, Math.max(1, count));
+      const rows = Math.ceil(count / cols);
+
+      trayDice = rolledDiceObjects.map((d, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const targetX = ((col + 1) / (cols + 1)) * w + (Math.random() * 14 - 7);
+        const targetY = ((row + 1) / (rows + 1)) * h + 6 + (Math.random() * 10 - 5);
+        return {
+          ...d,
+          x: w * 0.15 + Math.random() * (w * 0.2),
+          y: h * 0.2 + Math.random() * (h * 0.6),
+          targetX,
+          targetY,
+          z: 36 + Math.random() * 20,
+          rx: Math.random() * Math.PI * 2,
+          ry: Math.random() * Math.PI * 2,
+          rz: Math.random() * Math.PI * 2,
+          vrx: (Math.random() * 0.35 + 0.22) * (Math.random() < 0.5 ? 1 : -1),
+          vry: (Math.random() * 0.35 + 0.22) * (Math.random() < 0.5 ? 1 : -1),
+          vrz: (Math.random() * 0.28 + 0.15) * (Math.random() < 0.5 ? 1 : -1),
+          displayVal: rollSingleDie(d.sides)
+        };
+      });
+
+      const duration = 560;
+      const start = performance.now();
+
+      function step(now) {
+        const elapsed = now - start;
+        const t = Math.min(1, elapsed / duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        trayDice.forEach(die => {
+          die.x += (die.targetX - die.x) * (0.14 + ease * 0.25);
+          die.y += (die.targetY - die.y) * (0.14 + ease * 0.25);
+          die.z = Math.max(0, (1 - ease) * 38 * Math.abs(Math.cos(t * Math.PI * 2.5)));
+          const damp = Math.pow(1 - t, 1.8);
+          die.rx += die.vrx * damp;
+          die.ry += die.vry * damp;
+          die.rz += die.vrz * damp;
+          if (t < 0.85 && Math.random() < 0.35) {
+            die.displayVal = rollSingleDie(die.sides);
+          } else if (t >= 0.85) {
+            die.displayVal = die.value;
+            die.rx *= 0.82;
+            die.ry *= 0.82;
+          }
+        });
+
+        drawTrayScene();
+
+        if (t < 1) {
+          animFrameId = requestAnimationFrame(step);
+        } else {
+          trayDice.forEach(die => {
+            die.x = die.targetX;
+            die.y = die.targetY;
+            die.z = 0;
+            die.rx = 0;
+            die.ry = 0;
+            die.displayVal = die.value;
+          });
+          drawTrayScene();
+          if (onComplete) onComplete();
+        }
+      }
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function drawTrayScene() {
+      const w = canvas.parentElement.clientWidth || 340;
+      const h = canvas.parentElement.clientHeight || 184;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(212, 163, 89, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+
+      const baseRadius = trayDice.length > 6 ? 19 : (trayDice.length > 3 ? 23 : 27);
+
+      trayDice.forEach(die => {
+        const palette = DIE_COLORS[die.sides] || DIE_COLORS[20];
+        const verts = sidesToPolygonVertices(die.sides);
+        const scaleZ = 1 + die.z * 0.012;
+        const r = baseRadius * scaleZ;
+        const tiltX = Math.cos(die.ry) * 0.18 + 0.82;
+        const tiltY = Math.cos(die.rx) * 0.18 + 0.82;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(die.x + 4 + die.z * 0.35, die.y + 6 + die.z * 0.45, r * 0.92, r * 0.72, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+        ctx.fill();
+
+        ctx.translate(die.x, die.y - die.z * 0.35);
+        ctx.rotate(die.rz);
+        ctx.scale(tiltX, tiltY);
+
+        if (!die.kept) ctx.globalAlpha = 0.42;
+
+        const pts = [];
+        for (let i = 0; i < verts; i++) {
+          const ang = (i * 2 * Math.PI) / verts - Math.PI / 2;
+          pts.push({ x: Math.cos(ang) * r, y: Math.sin(ang) * r });
+        }
+
+        ctx.beginPath();
+        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(-r, -r, r, r);
+        grad.addColorStop(0, lightenHex(palette.fill, 26));
+        grad.addColorStop(1, palette.fill);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.lineWidth = die.crit || die.fumble ? 2.5 : 1.8;
+        ctx.strokeStyle = die.crit ? "#34d399" : (die.fumble ? "#f87171" : palette.edge);
+        ctx.stroke();
+
+        const innerScale = 0.56;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const ix = p.x * innerScale;
+          const iy = p.y * innerScale;
+          idx === 0 ? ctx.moveTo(ix, iy) : ctx.lineTo(ix, iy);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = "rgba(255, 250, 240, 0.22)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        pts.forEach(p => {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x * innerScale, p.y * innerScale);
+          ctx.stroke();
+        });
+
+        ctx.scale(1 / tiltX, 1 / tiltY);
+        ctx.rotate(-die.rz);
+        ctx.fillStyle = die.crit ? "#6ee7b7" : (die.fumble ? "#fca5a5" : palette.text);
+        ctx.font = `900 ${Math.round(r * 0.62)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(die.displayVal ?? die.value), 0, -1);
+
+        ctx.fillStyle = "rgba(231, 220, 196, 0.72)";
+        ctx.font = `700 ${Math.max(8, Math.round(r * 0.28))}px sans-serif`;
+        ctx.fillText(`d${die.sides}`, 0, r * 0.48);
+
+        ctx.restore();
+      });
+    }
+
+    function lightenHex(hex, amt) {
+      const num = parseInt(hex.replace("#", ""), 16);
+      const r = Math.min(255, (num >> 16) + amt);
+      const g = Math.min(255, ((num >> 8) & 0x00ff) + amt);
+      const b = Math.min(255, (num & 0x0000ff) + amt);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function rollSingleDie(sides) {
+      if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        crypto.getRandomValues(arr);
+        return (arr[0] % sides) + 1;
+      }
+      return Math.floor(Math.random() * sides) + 1;
+    }
+
+    function fmtSign(n) {
+      const v = Number(n) || 0;
+      return (v >= 0 ? "+" : "") + v;
+    }
+
+    function parseFormulaTokens(formulaStr) {
+      const clean = String(formulaStr || "").replace(/\s+/g, "").toLowerCase();
+      const regex = /([+-]?)(\d*)d(\d+)(kh1|kl1)?|([+-]?\d+)/g;
+      const tokens = [];
+      const diceList = [];
+      let totalDiceCount = 0;
+      let match;
+
+      while ((match = regex.exec(clean)) !== null) {
+        if (match[3]) {
+          const sign = match[1] === "-" ? -1 : 1;
+          let count = Math.max(1, parseInt(match[2] || "1", 10));
+          const sides = Math.min(100, Math.max(2, parseInt(match[3], 10)));
+          const keepMode = match[4] || "";
+
+          const room = MAX_DICE_IN_TRAY - totalDiceCount;
+          if (room <= 0) continue;
+          if (count > room) count = room;
+          totalDiceCount += count;
+
+          tokens.push({ kind: "dice", sign, count, sides, keepMode });
+          for (let i = 0; i < count; i++) {
+            diceList.push({ sides, sign, keepMode });
+          }
+        } else if (match[5]) {
+          tokens.push({ kind: "mod", val: parseInt(match[5], 10) });
+        }
+      }
+      return { clean, tokens, diceList, totalDiceCount };
+    }
+
+    function syncPoolFromFormula() {
+      const raw = document.getElementById("dice-formula").value;
+      const parsed = parseFormulaTokens(raw);
+      document.getElementById("hud-count").textContent = `BANDEJA: ${parsed.totalDiceCount} / ${MAX_DICE_IN_TRAY}`;
+
+      const grouped = {};
+      parsed.tokens.forEach(t => {
+        if (t.kind === "dice") {
+          const key = `d${t.sides}${t.keepMode ? " (" + t.keepMode + ")" : ""}`;
+          grouped[key] = (grouped[key] || { count: 0, sides: t.sides });
+          grouped[key].count += t.count;
+        }
+      });
+
+      const pills = Object.keys(grouped).map(k => {
+        const g = grouped[k];
+        const col = (DIE_COLORS[g.sides] || DIE_COLORS[20]).fill;
+        return `<span class="group-pill"><span class="group-dot" style="background:${col}"></span>${g.count}${k}</span>`;
+      });
+      document.getElementById("pool-groups").innerHTML = pills.length
+        ? pills.join("")
+        : `<span style="font-size:11px;color:var(--ink-muted);">Sin dados</span>`;
+
+      buildIdleDiceFromFormula(raw);
+    }
+
+    function appendDie(dieFormula) {
+      const input = document.getElementById("dice-formula");
+      const parsed = parseFormulaTokens(input.value);
+      if (parsed.totalDiceCount >= MAX_DICE_IN_TRAY) {
+        document.getElementById("hud-status").textContent = "MÁX 10 DADOS";
+        return;
+      }
+
+      const m = String(dieFormula).toLowerCase().match(/^(\d*)d(\d+)$/);
+      if (!m) return;
+      const addCount = parseInt(m[1] || "1", 10);
+      const sides = m[2];
+      const cur = (input.value || "").trim();
+
+      if (!cur) {
+        input.value = `${addCount}d${sides}`;
+        syncPoolFromFormula();
+        return;
+      }
+
+      const re = new RegExp("(?:^|\\s*\\+\\s*)(\\d*)d" + sides + "(?=\\s*\\+|$)", "i");
+      const found = cur.match(re);
+      if (found) {
+        input.value = cur.replace(re, match => {
+          const prefix = match.trim().startsWith("+") ? " + " : "";
+          return prefix + (parseInt(found[1] || "1", 10) + addCount) + "d" + sides;
+        });
+      } else {
+        input.value = `${cur} + ${addCount}d${sides}`;
+      }
+      syncPoolFromFormula();
+    }
+
+    function addMod(delta) {
+      const input = document.getElementById("dice-formula");
+      const cur = (input.value || "1d20").trim();
+      const modRe = /([+-]\s*\d+)$/;
+      const m = cur.match(modRe);
+      if (m) {
+        const next = parseInt(m[1].replace(/\s+/g, ""), 10) + delta;
+        input.value = cur.replace(modRe, next === 0 ? "" : (next > 0 ? ` + ${next}` : ` - ${Math.abs(next)}`)).trim();
+      } else {
+        input.value = `${cur} ${delta > 0 ? "+" : "-"} ${Math.abs(delta)}`;
+      }
+      syncPoolFromFormula();
+    }
+
+    function setAdvantage(modeFormula) {
+      document.getElementById("dice-formula").value = modeFormula;
+      syncPoolFromFormula();
+      rollFromInput();
+    }
+
+    function clearBuilder() {
+      document.getElementById("dice-formula").value = "";
+      syncPoolFromFormula();
+    }
+
+    function toggleAutoSend() {
+      autoSendToDM = !autoSendToDM;
+      const btn = document.getElementById("btn-auto-send");
+      btn.classList.toggle("on", autoSendToDM);
+      btn.textContent = autoSendToDM ? "● Envío DM: SÍ" : "○ Envío DM: NO";
+    }
+
+    function rollFromInput() {
+      const formula = (document.getElementById("dice-formula").value || "1d20").trim();
+      executeRoll({ title: "TIRADA DE JUGADOR", formula });
+    }
+
+    function repeatLastRoll() {
+      if (lastOpts) executeRoll(lastOpts);
+      else rollFromInput();
+    }
+
+    function executeRoll(opts) {
+      const parsed = parseFormulaTokens(opts.formula || "1d20");
+      if (!parsed.tokens.length) {
+        document.getElementById("res-detail").textContent = "Formato inválido. Ej: 1d20+5 o 2d6+1d4";
+        return;
+      }
+
+      lastOpts = { ...opts, formula: parsed.clean };
+      let total = 0;
+      const lines = [];
+      const rolledDice3D = [];
+      const rawGroupsText = [];
+      let crit = false;
+      let fumble = false;
+
+      parsed.tokens.forEach(tok => {
+        if (tok.kind === "dice") {
+          const rolls = [];
+          for (let i = 0; i < tok.count; i++) rolls.push(rollSingleDie(tok.sides));
+
+          let chosenIdx = -1;
+          if (tok.keepMode === "kh1" && rolls.length > 1) {
+            chosenIdx = rolls.indexOf(Math.max.apply(null, rolls));
+          } else if (tok.keepMode === "kl1" && rolls.length > 1) {
+            chosenIdx = rolls.indexOf(Math.min.apply(null, rolls));
+          }
+
+          let groupSum = 0;
+          rolls.forEach((val, idx) => {
+            const kept = chosenIdx === -1 || idx === chosenIdx;
+            if (kept) groupSum += val;
+            const isCritDie = kept && tok.sides === 20 && val === 20;
+            const isFumbleDie = kept && tok.sides === 20 && val === 1;
+            if (isCritDie) crit = true;
+            if (isFumbleDie) fumble = true;
+            rolledDice3D.push({
+              sides: tok.sides,
+              value: val,
+              kept,
+              crit: isCritDie,
+              fumble: isFumbleDie
+            });
+          });
+
+          const signedSum = tok.sign * groupSum;
+          total += signedSum;
+          const lbl = tok.keepMode === "kh1"
+            ? `VENTAJA (${tok.count}d${tok.sides})`
+            : (tok.keepMode === "kl1" ? `DESVENTAJA (${tok.count}d${tok.sides})` : `${tok.count}d${tok.sides}`);
+          lines.push({ lbl, val: `${signedSum} [${rolls.join(",")}]` });
+          rawGroupsText.push(`d${tok.sides}: ${rolls.join("+")}`);
+        } else if (tok.kind === "mod") {
+          total += tok.val;
+          lines.push({ lbl: "MODIFICADOR", val: fmtSign(tok.val) });
+        }
+      });
+
+      document.getElementById("hud-status").textContent = "LANZANDO...";
+      document.getElementById("hud-count").textContent = `BANDEJA: ${rolledDice3D.length} / ${MAX_DICE_IN_TRAY}`;
+
+      launch3DRollAnimation(rolledDice3D, () => {
+        document.getElementById("hud-status").textContent = crit ? "★ CRÍTICO" : (fumble ? "✕ PIFIA" : "LISTA");
+        document.getElementById("res-title").textContent = (opts.title || "TOTAL").toUpperCase();
+        document.getElementById("res-total").textContent = total;
+        document.getElementById("res-tag").innerHTML = crit
+          ? `<span class="rc-crit-tag" style="background:rgba(21,128,61,0.18);color:var(--crit)">★ CRÍTICO (20)</span>`
+          : (fumble ? `<span class="rc-crit-tag" style="background:rgba(153,27,27,0.18);color:var(--danger)">✕ PIFIA (1)</span>` : "");
+        document.getElementById("res-lines").innerHTML = lines
+          .map(l => `<div class="rc-line"><span class="rc-line-lbl">${l.lbl}</span><span class="rc-dots"></span><span class="rc-line-val">${l.val}</span></div>`)
+          .join("");
+        document.getElementById("res-raw").textContent = rawGroupsText.join(" · ");
+
+        const detalle = lines.map(l => `${l.lbl}: ${l.val}`).join(" | ");
+        lastRollPayload = {
+          origen: "SAGA_DADOS",
+          tipo: "TIRADA_JUGADOR",
+          titulo: opts.title || "TIRADA",
+          formula: parsed.clean,
+          total,
+          detalle,
+          critico: crit,
+          pifia: fumble
+        };
+
+        historyList.unshift({ opts: lastOpts, total, crit, fumble, raw: rawGroupsText.join(" · ") });
+        if (historyList.length > 10) historyList.pop();
+        document.getElementById("history-list").innerHTML = historyList
+          .map((h, i) => `<div class="h-item" onclick="replayHistory(${i})"><span><strong>${h.opts.formula}</strong> · ${h.raw}${h.crit ? " ★" : (h.fumble ? " ✕" : "")}</span><strong>${h.total}</strong></div>`)
+          .join("");
+
+        if (autoSendToDM) {
+          sendLastRollManually();
+          document.getElementById("res-detail").textContent = "Enviado automático al DM";
+        } else {
+          document.getElementById("res-detail").textContent = "Listo (pulsa Enviar al DM)";
+        }
+      });
+    }
+
+    function sendLastRollManually() {
+      if (!lastRollPayload) return;
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(lastRollPayload, "*");
+        document.getElementById("res-detail").textContent = "✓ Enviado al chat del DM";
+      }
+    }
+
+    function replayHistory(idx) {
+      const item = historyList[idx];
+      if (item) {
+        document.getElementById("dice-formula").value = item.opts.formula;
+        syncPoolFromFormula();
+        executeRoll(item.opts);
+      }
+    }
+
+    resizeCanvas();
+    syncPoolFromFormula();
+  </script>
+</body>
+</html>
