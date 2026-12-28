@@ -850,38 +850,58 @@
 
 
 <script>
-// ===================== PWA MANIFEST DINÁMICO =====================
-(function setupManifest() {
-  const manifest = {
-    name: "SaGa DM",
-    short_name: "SaGa DM",
-    display: "standalone",
-    orientation: "portrait",
-    background_color: "#171411",
-    theme_color: "#171411",
-    start_url: "./index.html"
-  };
-  const encoded = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
-  document.getElementById("pwaManifest").setAttribute("href", encoded);
-})();
+// ===================== PWA INSTALACIÓN (IGUAL QUE CREA TU FICHA) =====================
+var deferredPrompt = null;
+try {
+  if (navigator.serviceWorker && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function() {
+      var swScript = [
+        'const CACHE_NAME = "saga-dm-pwa-v1";',
+        'self.addEventListener("install", (event) => {',
+        '  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(["./", "./index.html"]).catch(() => {})));',
+        '  self.skipWaiting();',
+        '});',
+        'self.addEventListener("activate", (event) => {',
+        '  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));',
+        '  self.clients.claim();',
+        '});',
+        'self.addEventListener("fetch", (event) => {',
+        '  if (event.request.method !== "GET") return;',
+        '  event.respondWith(caches.match(event.request).then((cached) => {',
+        '    const net = fetch(event.request).then((res) => {',
+        '      if (res && res.status === 200) {',
+        '        const copy = res.clone();',
+        '        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});',
+        '      }',
+        '      return res;',
+        '    }).catch(() => cached);',
+        '    return cached || net;',
+        '  }));',
+        '});'
+      ].join("\n");
+      var swBlob = new Blob([swScript], { type: "application/javascript" });
+      var swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(function() {});
+    });
+  }
+} catch (e) {}
 
-
-let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", function (e) {
   e.preventDefault();
   deferredPrompt = e;
   var btn = document.getElementById("btnInstallPwa");
   if (btn) btn.style.display = "inline-flex";
 });
+
 function installPWA() {
   if (!deferredPrompt) return;
   deferredPrompt.prompt();
   deferredPrompt.userChoice.then(function () {
     deferredPrompt = null;
-    document.getElementById("btnInstallPwa").style.display = "none";
+    var btn = document.getElementById("btnInstallPwa");
+    if (btn) btn.style.display = "none";
   });
 }
-
 
 // ===================== RESPALDOS SVG INLINE =====================
 function handleEmblemFallback(img) {
