@@ -315,8 +315,11 @@
   /* ======== VISTA 5: MESA DM ======== */
   #view-table {
     padding: 8px 10px 10px;
-    height: calc(100vh - 30px);
+    height: calc(100dvh - 18px);
+    max-height: calc(100dvh - 18px);
+    overflow: hidden;
   }
+  
   .table-topbar {
     display: flex;
     align-items: center;
@@ -355,9 +358,10 @@
     font-family: var(--font-sans);
     font-size: 0.72rem;
     margin-bottom: 6px;
-  }
-  .chronicle {
+  }  
+    .chronicle {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     background: rgba(255, 250, 240, 0.45);
     border: 1px solid var(--parchment-border);
@@ -367,7 +371,7 @@
     display: flex;
     flex-direction: column;
     gap: 9px;
-  }
+    }  
   .msg {
     max-width: 96%;
     padding: 8px 10px;
@@ -710,13 +714,18 @@
     </div>
 
 
-    <div class="toolbar-row">
+    <div class="composer-row">
+      <textarea id="playerInput" placeholder="Describe tu acción o habla con el DM..." onkeydown="handleComposerKey(event)"></textarea>
+      <button class="btn btn-primary" id="btnSend" style="height:44px;" onclick="sendPlayerMessage()">Enviar</button>
+    </div>
+
+    <div class="toolbar-row" style="margin-top:6px; margin-bottom:0;">
       <button class="btn btn-sec btn-xs" onclick="openDrawer('dados')">⚄ Dados</button>
       <button class="btn btn-sec btn-xs" onclick="openDrawer('ficha')">📋 Ficha</button>
       <button class="btn btn-sec btn-xs" onclick="openModelModal()">⚡ Modelo</button>
       <button class="btn btn-sec btn-xs" id="btnReinject" onclick="markReinjectContext()">🔄 Contexto</button>
     </div>
-
+  </section>
 
     <div class="pj-strip" id="pjStrip">
       <span id="stripName"><b>PJ:</b> Sin vincular</span>
