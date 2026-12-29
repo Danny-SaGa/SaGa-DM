@@ -713,20 +713,6 @@
       <button class="btn btn-sec btn-xs" onclick="openLogModal()">📜 Bitácora</button>
     </div>
 
-
-    <div class="composer-row">
-      <textarea id="playerInput" placeholder="Describe tu acción o habla con el DM..." onkeydown="handleComposerKey(event)"></textarea>
-      <button class="btn btn-primary" id="btnSend" style="height:44px;" onclick="sendPlayerMessage()">Enviar</button>
-    </div>
-
-    <div class="toolbar-row" style="margin-top:6px; margin-bottom:0;">
-      <button class="btn btn-sec btn-xs" onclick="openDrawer('dados')">⚄ Dados</button>
-      <button class="btn btn-sec btn-xs" onclick="openDrawer('ficha')">📋 Ficha</button>
-      <button class="btn btn-sec btn-xs" onclick="openModelModal()">⚡ Modelo</button>
-      <button class="btn btn-sec btn-xs" id="btnReinject" onclick="markReinjectContext()">🔄 Contexto</button>
-    </div>
-  </section>
-
     <div class="pj-strip" id="pjStrip">
       <span id="stripName"><b>PJ:</b> Sin vincular</span>
       <span id="stripHP"><b>PG:</b> —</span>
@@ -756,8 +742,14 @@
       <textarea id="playerInput" placeholder="Describe tu acción o habla con el DM..." onkeydown="handleComposerKey(event)"></textarea>
       <button class="btn btn-primary" id="btnSend" style="height:44px;" onclick="sendPlayerMessage()">Enviar</button>
     </div>
-  </section>
 
+    <div class="toolbar-row" style="margin-top:6px; margin-bottom:0;">
+      <button class="btn btn-sec btn-xs" onclick="openDrawer('dados')">⚄ Dados</button>
+      <button class="btn btn-sec btn-xs" onclick="openDrawer('ficha')">📋 Ficha</button>
+      <button class="btn btn-sec btn-xs" onclick="openModelModal()">⚡ Modelo</button>
+      <button class="btn btn-sec btn-xs" id="btnReinject" onclick="markReinjectContext()">🔄 Contexto</button>
+    </div>
+  </section>
 
 </div>
 
