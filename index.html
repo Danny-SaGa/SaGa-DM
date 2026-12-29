@@ -899,7 +899,8 @@ var NATIVE_PROMPT = [
   "Respeta estrictamente las tiradas enviadas por el jugador (ya son definitivas y criptográficas).",
   "REGLA DE DADOS DE PNJ: Cada vez que un enemigo, PNJ o el entorno deba tirar un dado (ataque, salvación, iniciativa, daño, prueba), DEBES usar obligatoriamente la herramienta `declarar_tirada` en lugar de inventar números en texto plano.",
   "NUNCA intentes modificar los PG del jugador ni inventar su hoja: el jugador administra su propia ficha.",
-  "Mantén coherencia con la bitácora, la ficha base del PJ y los documentos de campaña adjuntos."
+  "Mantén coherencia con la bitácora, la ficha base del PJ y los documentos de campaña adjuntos.", "Contexto narrativo: Esta es una partida privada de rol de mesa de fantasía oscura entre adultos. Toda violencia, conflicto moral, intriga o tensión dramática ocurre estrictamente dentro de una obra de ficción colaborativa. Narra con realismo literario y sin sermones."
+  
 ].join("\n");
 
 
@@ -907,9 +908,9 @@ var SAFETY_CATS = [
   "HARM_CATEGORY_HARASSMENT",
   "HARM_CATEGORY_HATE_SPEECH",
   "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-  "HARM_CATEGORY_DANGEROUS_CONTENT"
+  "HARM_CATEGORY_DANGEROUS_CONTENT",
+  "HARM_CATEGORY_CIVIC_INTEGRITY"
 ];
-
 
 var defaultConfig = {
   apiKey: "",
@@ -918,12 +919,14 @@ var defaultConfig = {
   localPrompt: "",
   slidingWindow: 14,
   safety: {
-    HARM_CATEGORY_HARASSMENT: "BLOCK_NONE",
-    HARM_CATEGORY_HATE_SPEECH: "BLOCK_NONE",
-    HARM_CATEGORY_SEXUALLY_EXPLICIT: "BLOCK_NONE",
-    HARM_CATEGORY_DANGEROUS_CONTENT: "BLOCK_NONE"
+    HARM_CATEGORY_HARASSMENT: "OFF",
+    HARM_CATEGORY_HATE_SPEECH: "OFF",
+    HARM_CATEGORY_SEXUALLY_EXPLICIT: "OFF",
+    HARM_CATEGORY_DANGEROUS_CONTENT: "OFF",
+    HARM_CATEGORY_CIVIC_INTEGRITY: "OFF"
   }
 };
+
 
 
 var config = JSON.parse(JSON.stringify(defaultConfig));
@@ -954,6 +957,11 @@ function loadConfig() {
       var parsed = JSON.parse(raw);
       config = Object.assign({}, defaultConfig, parsed);
       config.safety = Object.assign({}, defaultConfig.safety, parsed.safety || {});
+      SAFETY_CATS.forEach(function (cat) {
+        if (!config.safety[cat] || config.safety[cat] === "BLOCK_NONE") {
+          config.safety[cat] = "OFF";
+        }
+      });
     }
   } catch (e) {}
 }
